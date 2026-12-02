@@ -22,6 +22,22 @@ for (const colorScheme of ['light', 'dark']) {
     const issues = result.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.help} - ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`);
     const passed = result.passes.map((p) => p.id);
     t.check(!issues.length && passed.includes('color-contrast') && passed.includes('aria-required-children'), `${colorScheme}, ${width}px: no axe violations (${passed.length} rules passed, contrast and grid structure among them)`, issues.join('\n     '));
+    if (colorScheme === 'light' && width > 320) {
+      // (Label in name, WCAG 2.5.3: the words each ribbon button shows are in its name, on every ribbon tab. axe counts
+      // the rule experimental, so the tags above leave it out. Glyphs such as A, ƒx and θ had been text in the button.)
+      const mismatched = await page.evaluate(async () => {
+        const out = [];
+        for (const tab of document.querySelectorAll('.oxe-rtablist [role=tab]')) {
+          tab.click();
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const r = await window.axe.run(document.querySelector('.oxe-panel:not([hidden])'), { runOnly: { type: 'rule', values: ['label-content-name-mismatch'] } });
+          for (const v of r.violations) for (const n of v.nodes) out.push(`${tab.textContent}: ${n.target.join(' ')}`);
+        }
+        document.querySelector('.oxe-rtablist [role=tab]').click();
+        return out;
+      });
+      t.check(!mismatched.length, 'every ribbon tab: each button’s shown words are in its name (label in name)', mismatched.join('\n     '));
+    }
     const reflow = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, view: window.innerWidth }));
     t.check(reflow.page <= reflow.view, `${colorScheme}, ${width}px: no horizontal page scroll`, JSON.stringify(reflow));
     const grid = await page.evaluate(() => {

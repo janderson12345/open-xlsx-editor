@@ -36,9 +36,10 @@ const ICON_PATHS = {
 };
 export function iconize(root) {
   root.querySelectorAll('.oxe-ico, .oxe-ctxico').forEach((e) => {
-    const d = ICON_PATHS[e.textContent.trim()];
+    const d = ICON_PATHS[(e.dataset.icon ?? e.textContent).trim()];
     if (!d) return;
-    e.innerHTML = `<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    delete e.dataset.icon;
+    e.innerHTML =`<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   });
 }
 
@@ -91,10 +92,18 @@ export function ribbonKit(container, home) {
     if (keys && !inMenu && e.target?.isConnected) e.target.closest('button')?.focus(); else home();
   };
 
+  /** A button's glyph: a short text drawn by CSS from `data-icon` (editor.css), not text in the button, so the words a
+   *  button shows are all in its name (WCAG 2.5.3, label in name: "A", "ƒx" and "θ" had been read as part of what
+   *  Font Color, Insert Function and Math & Trig show); an element (an svg) as it is. */
+  const ico = (icon) => (typeof icon === 'string' ? el('span', { class: 'oxe-ico', 'aria-hidden': 'true', 'data-icon': icon }) : el('span', { class: 'oxe-ico', 'aria-hidden': 'true' }, icon));
+  /** A button's name: its title, with the label it shows first when the title doesn't say it word for word (a label
+   *  of "Style" isn't in "Sparkline Styles"). */
+  const words = (s) => ` ${(String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ')} `;
+  const nameOf = (title, label) => (label && !words(title).includes(words(label)) ? `${label}: ${title}` : title);
   /** A ribbon button: `icon` is a short glyph, `label` shows under it when `big`. */
   const btn = (icon, title, command, { label = null, big = false, cls = '' } = {}) =>
-    el('button', { type: 'button', title, 'aria-label': label && !title.toLowerCase().includes(String(label).toLowerCase()) ? `${label}: ${title}` : title, class: `${big ? 'oxe-big' : ''} ${cls}`.trim() || null, onmousedown: run(command) },
-      el('span', { class: 'oxe-ico', 'aria-hidden': 'true' }, icon), label && el('span', { class: 'oxe-lbl' }, label));
+    el('button', { type: 'button', title, 'aria-label': nameOf(title, label), class: `${big ? 'oxe-big' : ''} ${cls}`.trim() || null, onmousedown: run(command) },
+      ico(icon), label && el('span', { class: 'oxe-lbl' }, label));
   /** A toggle button (Bold, Wrap Text...): `aria-pressed` follows its `on` class. */
   const toggle = (icon, title, command, opts) => {
     const b = btn(icon, title, command, opts);
@@ -144,8 +153,8 @@ export function ribbonKit(container, home) {
     icon && el('span', { class: 'oxe-ctxico', 'aria-hidden': 'true' }, icon), el('span', {}, label), hint && el('small', {}, hint));
   /** A button with a ▾ that opens `items()` (an array of elements). */
   const menu = (icon, title, items, opts = {}) => {
-    const b = el('button', { type: 'button', title, 'aria-label': title, 'aria-haspopup': 'menu', 'aria-expanded': 'false', class: `oxe-menu-btn ${opts.big ? 'oxe-big' : ''} ${opts.cls || ''}`.trim(), onmousedown: (e) => { e.preventDefault(); openMenu(b, items); } },
-      el('span', { class: 'oxe-ico' }, icon), opts.label && el('span', { class: 'oxe-lbl' }, opts.label), el('span', { class: 'oxe-caret' }, '▾'));
+    const b = el('button', { type: 'button', title, 'aria-label': nameOf(title, opts.label), 'aria-haspopup': 'menu', 'aria-expanded': 'false', class: `oxe-menu-btn ${opts.big ? 'oxe-big' : ''} ${opts.cls || ''}`.trim(), onmousedown: (e) => { e.preventDefault(); openMenu(b, items); } },
+      ico(icon), opts.label && el('span', { class: 'oxe-lbl' }, opts.label), el('span', { class: 'oxe-caret', 'aria-hidden': 'true' }, '▾'));
     return b;
   };
   /** A split button: the part that runs `command` (the last choice) and a ▾ that opens the choices. */

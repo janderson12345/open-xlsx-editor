@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- **open-metric-fonts 1.2.0**: 14 more Microsoft families drawn in metric-compatible open fonts where the computer
+  lacks them (165 in all): Calibri Light (the heading font of Excel 2013 to 2022's theme, named in 2,287 of 3,778
+  customer workbooks), Wingdings (its check marks and symbols rather than the letters they're typed as; 121), Segoe
+  UI and its Light, Semilight, Semibold and Black weights (98), Consolas (50), Arial Black, Symbol, Segoe UI Symbol,
+  Wingdings 2 and 3 and Webdings. The 151 families before keep every width and line metric. Hosts serving their own
+  copy (`fonts.omf`) should update it to 1.2.0 (README, Fonts).
+- **Ready signals**: `whenSettled()` resolves once the editor has settled (no open waiting on the Password box, no
+  font the sheet asked for still loading, the grid drawn), and the editor's element gets an `oxe-settled` event each
+  time it settles after opening a workbook or a font arriving.
+- **PDF export right after opening**: it waits for the fonts the print pages ask for and lays the pages out again
+  once they've loaded, so a twin served late can't leave the pages measured in the fallback font and the rows at
+  their old heights. (It had come out right in practice, as the export fetches each twin itself first.)
+- **Ribbon buttons' names match what they show** (WCAG 2.5.3, label in name): glyphs such as A, ƒx and θ are drawn
+  by CSS rather than as text in the button, and a button's name starts with the label it shows when its title
+  doesn't say it word for word (Quick Styles, Style). The accessibility test now runs this rule on every ribbon tab.
+- **Dependencies**: development tools updated within their ranges, cross-spawn among them for its advisory (not in
+  the published package); Playwright 1.65.2, axe-core 4.14.1.
+
 ## 0.9.1
 
 - **Security:** a workbook whose font is named constructor, __proto__ or another of JavaScript's own object

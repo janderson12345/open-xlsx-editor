@@ -127,6 +127,11 @@ export interface XlsxEditor {
   readonly selection: Selection | null;
   /** Call `fn` each time the selection is shown anew (moved, extended, another sheet shown); returns a stop function. */
   onSelect(fn: () => void): () => void;
+  /** Resolves once the editor has settled: no open waiting on the Password box, no font the sheet asked for still
+   *  loading (a served open-metric-fonts twin among them, after which cells and rows are measured again), and the grid
+   *  drawn. The editor's element (`.oxe-root`) also gets a bubbling `oxe-settled` event each time it settles after
+   *  opening a workbook or a font arriving. */
+  whenSettled(): Promise<void>;
   readonly readOnly: boolean;
   setReadOnly(flag: boolean): void;
   /** Turn ribbon features on or off: a tab by name ({ home: false }) or a group by its label ({ font: false }). */
@@ -217,7 +222,7 @@ export declare function mountXlsxEditor(
      *  them, `rules` naming those on ('evalError', 'twoDigitTextYear', 'numberStoredAsText', 'formula',
      *  'formulaRange', 'unlockedFormula'). */
     errorChecking?: boolean | { background?: boolean; rules?: string[] };
-    /** open-metric-fonts' metric twins of 151 Microsoft fonts (Aptos Narrow's, Tahoma's, Verdana's, Garamond's...),
+    /** open-metric-fonts' metric twins of 165 Microsoft fonts (Aptos Narrow's, Tahoma's, Verdana's, Garamond's...),
      *  drawn where the computer lacks the font, from the site's own copy: the folder's URL (README, Fonts). */
     fonts?: { omf?: string };
     /** The name notes and comments are written under. */

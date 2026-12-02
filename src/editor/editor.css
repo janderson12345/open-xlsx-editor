@@ -1473,6 +1473,8 @@
   min-height: 56px;
   padding: 2px 6px;
 }
+/* (A ribbon glyph drawn from data-icon, not text in the button: ribbonkit.js ico.) */
+.oxe-ico[data-icon]::before { content: attr(data-icon); }
 .oxe-big .oxe-ico { font-size: 20px; line-height: 1; }
 .oxe-ico > svg, .oxe-ctxico > svg { vertical-align: -0.15em; }
 .oxe-lbl { margin-left: 4px; font-size: 12px; white-space: nowrap; }

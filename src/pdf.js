@@ -41,11 +41,21 @@ export async function exportPdf(editor, { sheets = 'shown', title, author, local
   const fonts = {};
   // (The print pages shown off-screen while they're measured, in print's colours: editor.css, .oxe-exporting.)
   root.classList.add('oxe-exporting');
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   try {
     for (const i of list) {
       if (i !== editor.sheetIndex) editor.showSheet(i);
       editor.preparePrint();
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await frames();
+      // (The fonts the pages asked for, a served twin among them (fonts.omf), loaded before the pages are measured, and
+      // the pages laid out again once they have: the editor measures its cells and rows again when a font arrives
+      // (index.js), and the pages measured before would keep the fallback's widths and the rows' old heights.)
+      if (document.fonts?.status === 'loading') {
+        await document.fonts.ready;
+        await frames();
+        editor.preparePrint();
+        await frames();
+      }
       for (const pageEl of root.querySelectorAll(':scope > .oxe-print > .oxe-page')) await drawPage(pdf, pageEl, { sources, fonts });
     }
   } finally {

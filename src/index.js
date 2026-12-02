@@ -249,6 +249,25 @@ export function mountXlsxEditor(host, options = {}) {
   /** The workbook's cell formats as the grid draws them (cellstyles.js), and which cells of the sheet shown are
    *  hidden by its protection (ooxml/protection.js contentsHidden). */
   const looksOf = (wb) => ({ ...applyCellStyles(root, wb), hiddenAt: (r, c) => contentsHidden(wb, state.sheetIndex, r, c) });
+  // (Two frames drawn, or 100 ms where the page is hidden and draws none.)
+  const frames = () => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 100); });
+  /** Resolves once no open waits on the Password box, no font the page asked for is loading, and the grid has been
+   *  drawn since: a font that arrives has the cells measured again (fontsLoaded), and drawing may ask for more. */
+  async function whenSettled() {
+    for (;;) {
+      if (state.opening) await state.opening.catch(() => {});
+      if (document.fonts?.status === 'loading') await document.fonts.ready;
+      await frames();
+      if (!state.opening && document.fonts?.status !== 'loading') return;
+    }
+  }
+  /** The editor's element told (`oxe-settled`) once it settles: after an open, or a font arriving. One event for a
+   *  burst of these. */
+  let settling = 0;
+  function settleSoon() {
+    const mine = ++settling;
+    whenSettled().then(() => { if (mine === settling && root.isConnected) root.dispatchEvent(new CustomEvent('oxe-settled', { bubbles: true })); });
+  }
   /** The workbook has new cell formats: their CSS again, and the grid drawn with them. */
   const restyled = () => {
     state.looks = looksOf(state.workbook);
@@ -379,13 +398,16 @@ export function mountXlsxEditor(host, options = {}) {
         wb = isCsv(data, fileName) ? csvWorkbook(data, fileName) : Workbook.fromBytes(data, { password });
       } catch (e) {
         if (!(e instanceof PasswordError) || e.reason !== 'needed') throw e;
-        return passwordBox(root, fileName).then((pw) => {
+        // (Kept while the Password box is up, for whenSettled.)
+        const asked = passwordBox(root, fileName).then((pw) => {
           if (pw == null) return null;
           try { return api.open(bytes, fileName, { password: pw }); } catch (err) {
             if (!(err instanceof PasswordError)) throw err;
             return messageBox(root, err.message).then(() => null);
           }
-        });
+        }).finally(() => { if (state.opening === asked) state.opening = null; });
+        state.opening = asked;
+        return asked;
       }
       // (Its name, for CELL("address") of another sheet: [name]Sheet!$A$1, as Excel gives it.)
       wb.fileName = fileName;
@@ -412,8 +434,14 @@ export function mountXlsxEditor(host, options = {}) {
       state.tabs.set(tabList(wb), i);
       state.editing.reset();
       lookChanged();
+      settleSoon();
       return api;
     },
+    /** A promise that resolves once the editor has settled: no open waiting on the Password box, no font the sheet
+     *  asked for still loading (a served open-metric-fonts twin among them, after which the cells and rows are
+     *  measured again), and the grid drawn. For a host or a test that acts on what the sheet shows. The editor's
+     *  element also gets an `oxe-settled` event each time it settles after opening a workbook or a font arriving. */
+    whenSettled,
     /** The workbook as .xlsx bytes (unchanged parts byte for byte, changed sheets rewritten in place). */
     /** The workbook as a file's bytes. `as`: 'xlsx', 'xltx', 'xlsm' or 'xltm', made that kind of file from now on, as
      *  Excel's Save As (a template saved as a workbook; ooxml/filetype.js; a workbook with macros only as a macro
@@ -552,7 +580,7 @@ export function mountXlsxEditor(host, options = {}) {
   window.addEventListener('beforeprint', beforePrint);
   // (A web font the page serves, a metric twin among them (fonts.js), arrives after the first drawing: the cells are
   // placed and measured again when it does.)
-  const fontsLoaded = () => { if (state.workbook && fontsChanged()) restyled(); };
+  const fontsLoaded = () => { if (state.workbook && fontsChanged()) { restyled(); settleSoon(); } };
   document.fonts?.addEventListener('loadingdone', fontsLoaded);
   if (options.bytes) api.open(options.bytes, options.fileName || null);
   return api;

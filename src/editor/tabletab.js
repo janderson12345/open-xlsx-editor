@@ -36,7 +36,7 @@ export function tableTab(kit, { act, workbook }) {
       if (document.activeElement !== name) name.value = t?.name || '';
       for (const [key, b] of Object.entries(boxes)) {
         b.setOn(on(key));
-        b.querySelector('.oxe-ico').textContent = on(key) ? '☑' : '☐';
+        b.querySelector('.oxe-ico').dataset.icon = on(key) ? '☑' : '☐';
         // (The filter button belongs to the header row: Excel greys it without one.)
         b.disabled = key === 'filterButton' && !t?.headers;
       }

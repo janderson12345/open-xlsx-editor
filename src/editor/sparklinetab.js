@@ -88,7 +88,7 @@ export function sparklineTab(kit, { act, color }) {
       for (const [k, b] of Object.entries(typeBtns)) b.setOn(g?.type === k);
       for (const [k, b] of Object.entries(showBtns)) {
         b.setOn(!!g?.[k]);
-        b.querySelector('.oxe-ico').textContent = g?.[k] ? '☑' : '☐';
+        b.querySelector('.oxe-ico').dataset.icon = g?.[k] ? '☑' : '☐';
         // (Markers belong to a line: Excel greys the box for columns and win/loss.)
         b.disabled = k === 'markers' && g?.type !== 'line';
       }
