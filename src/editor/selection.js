@@ -48,19 +48,33 @@ export function extendSelection(sel, r, c) {
   return { ...sel, r0: Math.min(sel.ar, r), r1: Math.max(sel.ar, r), c0: Math.min(sel.ac, c), c1: Math.max(sel.ac, c) };
 }
 
-/** Draw the selection into the grid's overlay: a shaded box over a range of more than one cell, an outline round the
- *  active cell (or the merged range it is in), the fill handle at the range's bottom-right corner (when it can be
- *  used), and while the handle is dragged, the cells it will fill outlined. */
+/** Draw the selection into the grid's overlay, as Excel does: a range of more than one cell shaded and outlined, the
+ *  active cell (or the merged range it is in) left unshaded inside it; a single cell, outlined; several ranges (Ctrl),
+ *  each shaded with a thin edge and the active cell unshaded with a thin one. Then the fill handle at the range's
+ *  bottom-right corner (when it can be used), and while the handle is dragged, the cells it will fill outlined. */
 export function drawSelection(st) {
   const sel = st.sel;
   if (!st.selLayer) return;
   if (!sel) return st.selLayer.replaceChildren();
   const box = (r0, c0, r1, c1, cls) => rangeBox(st, r0, c0, r1, c1, cls);
   const kids = [];
-  for (const a of sel.more || []) kids.push(box(a.r0, a.c0, a.r1, a.c1, 'oxe-sel-range'));
-  if (sel.more?.length || sel.r0 !== sel.r1 || sel.c0 !== sel.c1) kids.push(box(sel.r0, sel.c0, sel.r1, sel.c1, 'oxe-sel-range'));
+  const many = !!sel.more?.length;
   const m = st.sheet.merges.find((x) => sel.ar >= x.r0 && sel.ar <= x.r1 && sel.ac >= x.c0 && sel.ac <= x.c1);
-  kids.push(m ? box(m.r0, m.c0, m.r1, m.c1, 'oxe-sel-active') : box(sel.ar, sel.ac, sel.ar, sel.ac, 'oxe-sel-active'));
+  const act = m || { r0: sel.ar, c0: sel.ac, r1: sel.ar, c1: sel.ac };
+  const whole = !many && act.r0 <= sel.r0 && act.c0 <= sel.c0 && act.r1 >= sel.r1 && act.c1 >= sel.c1;
+  for (const a of sel.more || []) kids.push(box(a.r0, a.c0, a.r1, a.c1, 'oxe-sel-range'));
+  if (!whole) {
+    // (The shading with the active cell cut out of it: Excel shows that cell as it is, unshaded.)
+    const fill = box(sel.r0, sel.c0, sel.r1, sel.c1, many ? 'oxe-sel-range' : 'oxe-sel-range oxe-sel-one');
+    const x = (c) => `${st.cols.start(c) - st.cols.start(sel.c0)}px`;
+    const y = (r) => `${st.rows.start(r) - st.rows.start(sel.r0)}px`;
+    const [l, t, r, b] = [x(Math.max(act.c0, sel.c0)), y(Math.max(act.r0, sel.r0)), x(Math.min(act.c1, sel.c1) + 1), y(Math.min(act.r1, sel.r1) + 1)];
+    fill.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l} ${t}, ${r} ${t}, ${r} ${b}, ${l} ${b}, ${l} ${t})`;
+    kids.push(fill);
+    if (!many) kids.push(box(sel.r0, sel.c0, sel.r1, sel.c1, 'oxe-sel-outline'));
+  }
+  // (Always there, for what is placed by the active cell; its outline only where Excel draws one.)
+  kids.push(box(act.r0, act.c0, act.r1, act.c1, whole ? 'oxe-sel-active' : many ? 'oxe-sel-active oxe-sel-thin' : 'oxe-sel-active oxe-sel-in'));
   const corner = handleCorner(st);
   if (corner) {
     const el = div('oxe-fill-handle');

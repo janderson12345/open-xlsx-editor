@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Selected ranges drawn as Excel draws them**: a range of more than one cell is shaded with one outline round it,
+  and the active cell inside it is left unshaded, without the separate box it used to keep. Ranges picked with Ctrl
+  are each shaded with a thin edge, and the active cell is unshaded with a thin outline.
+
 ## 0.9.2
 
 - **open-metric-fonts 1.2.0**: 14 more Microsoft families drawn in metric-compatible open fonts where the computer

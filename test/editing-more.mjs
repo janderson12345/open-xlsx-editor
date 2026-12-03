@@ -75,6 +75,24 @@ check(cfLooks.length === 18 && cfLooks.every((x) => { const [v, color] = x.split
 await page.click('.oxe-rtab >> text=Data');
 await page.click('.oxe-rtab >> text=Home');
 
+// A range picked by click then Shift+click, drawn as Excel draws it: shaded and outlined, the active cell (the one
+// clicked first) unshaded inside it and with no outline of its own.
+await clickCell(1, 0); // A2
+await page.keyboard.down('Shift');
+await clickCell(4, 2); // C5
+await page.keyboard.up('Shift');
+const drawn = await page.evaluate(() => {
+  const layer = document.querySelector('.oxe-sel-active').parentElement;
+  const fill = layer.querySelector('.oxe-sel-range');
+  const active = layer.querySelector('.oxe-sel-active');
+  return { outline: layer.querySelectorAll('.oxe-sel-outline').length, cut: /evenodd/.test(fill?.style.clipPath || ''), activeEdge: getComputedStyle(active).borderTopWidth };
+});
+await page.screenshot({ path: 'test/out/selection-range.png', clip: { x: 0, y: 0, width: 700, height: 400 } });
+check(drawn.outline === 1 && drawn.cut && drawn.activeEdge === '0px', 'A2:C5 selected: one outline round the range, the active cell A2 unshaded and not outlined', JSON.stringify(drawn));
+await clickCell(1, 0);
+const single = await page.evaluate(() => ({ outline: document.querySelectorAll('.oxe-sel-outline').length, edge: getComputedStyle(document.querySelector('.oxe-sel-active')).borderTopWidth }));
+check(single.outline === 0 && single.edge === '2px', 'one cell selected: the active cell outlined, nothing else', JSON.stringify(single));
+
 // Ctrl+click: a second range, both shaded; Bold goes to both, Copy refuses them, as Excel does.
 await clickCell(1, 0); // A2
 await page.keyboard.down('Control');
