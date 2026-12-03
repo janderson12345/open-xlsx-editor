@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.2
 
 - **open-metric-fonts 1.2.0**: 14 more Microsoft families drawn in metric-compatible open fonts where the computer
   lacks them (165 in all): Calibri Light (the heading font of Excel 2013 to 2022's theme, named in 2,287 of 3,778
