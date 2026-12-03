@@ -12,7 +12,7 @@ insides:
 
 | Module | What it does |
 |---|---|
-| `src/index.js` | `mountXlsxEditor(host, { bytes, fileName, theme })`: opens a workbook and shows the sheet it opens on, with the sheet tabs; `showSheet` changes sheet; `insertSheet`, `renameSheet`, `moveSheet`, `hideSheet`, `setTabColor`, `deleteSheet`; the tab menu's actions; `save()` gives the bytes back. Types in `src/index.d.ts`. |
+| `src/index.js` | `mountXlsxEditor(host, { bytes, fileName, theme })`: opens a workbook and shows the sheet it opens on, with the sheet tabs; `showSheet` changes sheet; `insertSheet`, `renameSheet`, `moveSheet`, `hideSheet`, `setTabColor`, `deleteSheet`; the tab menu's actions; `save()` gives the bytes back; `whenSettled()` and the `oxe-settled` event once the fonts a sheet asks for have loaded and the grid is drawn. Types in `src/index.d.ts`. |
 | `src/editor/acts-more.js` | More of the ribbon's actions (acts.js). |
 | `src/editor/mountparts.js` | The grid, its editing and the sheet tabs, made with the first workbook opened. |
 | `src/editor/statusbar.js` | The status bar's figures for the selection and Customize Status Bar. |
@@ -187,7 +187,7 @@ insides:
 | `src/editor/peers.js` | Others' cursors in a co-edited workbook drawn in the grid's overlay, under this editor's selection: the active cell outlined in the person's colour, their ranges shaded, their name on a flag. |
 | `src/editor/navigate.js` | Moving as Excel does: a step (over merged ranges), Ctrl+arrow to the edges of blocks, Ctrl+End. |
 | `src/editor/findbar.js` | The Find and Replace bar under the ribbon (Ctrl+F, Ctrl+H), from open-docx-editor's, with Excel's options. |
-| `src/editor/ribbonkit.js` | The ribbon's building blocks: buttons, toggles, split buttons, groups, the one drop-down menu, select fields, line icons. From open-docx-editor. |
+| `src/editor/ribbonkit.js` | The ribbon's building blocks: buttons, toggles, split buttons, groups, the one drop-down menu, select fields, line icons. A button's glyph is drawn by CSS from `data-icon` and its name holds the words it shows (WCAG 2.5.3). From open-docx-editor. |
 | `src/editor/ribbon.js` | The ribbon: tabs and panels, groups that don't fit behind More, the one-line simplified ribbon, F6 and Esc, `features`. From open-docx-editor's toolbar.js, with each tab in a file of its own. |
 | `src/editor/hometab.js` | The Home tab: Undo, Font, Alignment, Number, Cells, Editing; its controls set from the active cell. |
 | `src/editor/drawborders.js`, `drawdrag.js`, `colorbox.js` | Draw Borders: its modes, line colour and style (view state) and the grid's drag and gridline click while one is on; the More Colors box (Red, Green, Blue, Hex). |
@@ -275,7 +275,7 @@ insides:
 |---|---|
 | `test/fixtures/make-fixtures.mjs` | Generates the test workbooks (deterministic zips). CI checks the committed files match. |
 | `test/*.test.js` | Unit tests in Node (`npm test`): round trips byte for byte, edits, units, references, geometry, the checker, every formula of formulas.xlsx against Excel's results (`test/formulas-excel.json`). |
-| `test/e2e.mjs`, `test/editing.mjs` (with `editing-data.mjs`, `editing-more.mjs`, `editing-protect.mjs`, `editing-links.mjs`, `editing-formats.mjs` and their shared `editing-kit.mjs`), `test/a11y.mjs` | Browser suites (`npm run test:e2e`): each fixture opened, scrolled, saved; editing by keys and mouse, undo, read-only, the saved file read back; axe in light and dark at 1280 and 320px. All assert standards mode. |
+| `test/e2e.mjs`, `test/editing.mjs` (with `editing-data.mjs`, `editing-more.mjs`, `editing-protect.mjs`, `editing-links.mjs`, `editing-formats.mjs` and their shared `editing-kit.mjs`), `test/a11y.mjs`, `test/settled.mjs` | Browser suites (`npm run test:e2e`): each fixture opened, scrolled, saved; editing by keys and mouse, undo, read-only, the saved file read back; axe in light and dark at 1280 and 320px, and label in name on every ribbon tab; `whenSettled()` waiting for a font served late. All assert standards mode. |
 | `tools/check-ooxml.mjs` | Structural check of .xlsx files (what makes Excel offer a repair). |
 | `tools/excel-compare/` | Comparison with Excel's own PDFs and values: `excel-print.ps1` (Excel through COM, read-only), `excel-values.ps1` (Excel's results of a workbook's formulas, COM, read-only), `print-ours.mjs` (the editor in Edge), `cells.cjs` (cell text and positions), `shapes.cjs` (filled rectangles and lines), `compare.py`, `compare-shapes.py`, `diff.py`, `run.ps1`. See its README. |
 | `tools/scan-bytes.mjs` | Control characters and byte order marks in source text (part of `npm run lint`). |

@@ -12,7 +12,9 @@ const book = await exportPdf(editor, { sheets: 'all' });  // every visible works
 ```
 
 Options: `sheets` (`'shown'` or `'all'`), `title` and `author` for the document information, and `localFonts: false` to
-skip the installed fonts. The served fonts' folder is the editor's own (`fonts: { omf }`).
+skip the installed fonts. The served fonts' folder is the editor's own (`fonts: { omf }`). Called right after a
+workbook opens, it waits for the fonts the print pages ask for and lays the pages out again once they arrive, so a
+twin served late is measured in itself, not the fallback.
 
 ## What is drawn
 
