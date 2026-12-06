@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Save As can be turned off**: `features: { saveAs: false }` (or `setFeatures()`) stops F12 opening the Save As
+  box, and leaves the key to the browser. A read-only editor with no `onSave`, a viewer, has it off already, as it
+  has nothing of the user's own to save; `saveAs: true` turns it back on. The host's own `saveAs()` call still works.
 - **Selected ranges drawn as Excel draws them**: a range of more than one cell is shaded with one outline round it,
   and the active cell inside it is left unshaded, without the separate box it used to keep. Ranges picked with Ctrl
   are each shaded with a thin edge, and the active cell is unshaded with a thin outline.

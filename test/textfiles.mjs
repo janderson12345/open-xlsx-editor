@@ -102,4 +102,32 @@ const saved = await page.evaluate(async () => {
 });
 check(saved.name === 'report.xlsx' && saved.pk && saved.now === 'report.xlsx', 'Save As .xlsx: a workbook package, the editor now on report.xlsx', JSON.stringify(saved));
 
+// Save As turned off (features.saveAs): F12 opens no box and is left to the browser (its default not stopped). A
+// read-only editor with no onSave (a viewer, as this demo has none) has it off already, unless saveAs: true.
+const f12 = async () => {
+  await page.focus('.oxe-grid');
+  const stopped = await page.evaluate(() => new Promise((done) => {
+    const grid = document.querySelector('.oxe-grid');
+    // (Read after the grid's own listener: a listener on the window in the bubbling phase runs last.)
+    const after = (e) => { window.removeEventListener('keydown', after); done(e.defaultPrevented); };
+    window.addEventListener('keydown', after);
+    grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'F12', code: 'F12', bubbles: true, cancelable: true }));
+  }));
+  await page.waitForTimeout(100);
+  const box = await page.$('dialog.oxe-saveas-box[open]');
+  if (box) await page.keyboard.press('Escape');
+  return { box: !!box, stopped };
+};
+await page.evaluate(() => window.oxe.setFeatures({ saveAs: false }));
+const off = await f12();
+await page.evaluate(() => { window.oxe.setFeatures({ saveAs: undefined }); window.oxe.setReadOnly(true); });
+const viewer = await f12();
+await page.evaluate(() => window.oxe.setFeatures({ saveAs: true }));
+const forced = await f12();
+await page.evaluate(() => { window.oxe.setFeatures({ saveAs: undefined }); window.oxe.setReadOnly(false); });
+const back = await f12();
+check(!off.box && !off.stopped && !viewer.box && !viewer.stopped && forced.box && forced.stopped && back.box,
+  'Save As off: features.saveAs false, or read-only with no onSave, F12 opens nothing and is left to the browser; saveAs: true opens it read-only too',
+  JSON.stringify({ off, viewer, forced, back }));
+
 await finish();

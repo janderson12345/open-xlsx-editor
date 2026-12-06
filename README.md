@@ -113,6 +113,7 @@ Two more entry points load only when imported:
 const editor = mountXlsxEditor(el, {
   readOnly: true,                       // show the workbook only (no ribbon, nothing editable)
   features: { number: false },          // hide a tab by name, or a group by its label on any tab
+                                        // ({ saveAs: false }: no Save As on F12; off already when readOnly without onSave)
   toolbar: true,                        // false hides the ribbon but keeps editing
   ribbon: 'simple',                     // start with the one-line ribbon ('classic': the full one); setRibbon() later
   statusBar: true,                      // false hides Average, Count and Sum; { minimum: true, maximum: true } adds those

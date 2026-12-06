@@ -71,7 +71,9 @@ export { OMF_VERSION } from './editor/omf.js';
  * - `readOnly`: show the workbook only (no ribbon, nothing editable); `setReadOnly()` changes it.
  * - `features`: turn parts of the ribbon off: a tab by name ({ home: false }) or a group by its label in lower case
  *   with dashes, on any tab ({ font: false, number: false }); `setFeatures()` changes them. A group turned off also
- *   turns off its keys (Ctrl+B with `font: false`).
+ *   turns off its keys (Ctrl+B with `font: false`). `saveAs: false` turns off Save As (F12, left to the browser then);
+ *   it is off already when `readOnly` and no `onSave` are given, unless `saveAs: true`. (`saveAs()` itself still
+ *   works for the host.)
  * - `toolbar`: false hides the ribbon but keeps editing.
  * - `ribbon`: 'simple' starts with the one-line simplified ribbon, 'classic' with the full one (without it, the one
  *   the user last chose in this browser); the user can still switch with the ribbon's own button. `setRibbon()`
@@ -178,6 +180,9 @@ export function mountXlsxEditor(host, options = {}) {
       if (pick != null) editing().run('hideSheet', hidden[pick].k, false);
     },
   };
+  /** Whether Save As (F12) is offered: `features.saveAs` when the host set it, else not for a read-only editor with no
+   *  `onSave` (a viewer, whose user has nothing of their own to save), else yes. Off, F12 is left to the browser. */
+  const saveAsOn = () => state.features.saveAs ?? !(state.readOnly && typeof options.onSave !== 'function');
   /** Whether a formatting command's ribbon group is on (`features`); every other command always is. */
   const allowed = (name, change) => {
     const group = groupOf(name, change || {});
@@ -428,7 +433,7 @@ export function mountXlsxEditor(host, options = {}) {
         // (The grid, its editing and the sheet tabs, made with the first workbook: editor/mountparts.js.)
         createParts({ root, state, options, act, openFilter, fillOptionsMenu, listMenu, chartMenu, objectMenu, showConditional, showSheet,
           sheetsChanged, alert, followLink, editing, lookChanged, restyled, showClip, lines, headerMenu, cellMenu, filterMenu,
-          askInvalid, showValidation, allowed, openMenu, statusMenu, sheetActs }, wb, i, sheet);
+          askInvalid, showValidation, allowed, saveAsOn, openMenu, statusMenu, sheetActs }, wb, i, sheet);
       }
       if (!state.ribbon) makeRibbon();
       state.tabs.set(tabList(wb), i);
