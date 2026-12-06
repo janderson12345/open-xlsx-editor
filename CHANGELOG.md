@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.3
 
 - **Save As can be turned off**: `features: { saveAs: false }` (or `setFeatures()`) stops F12 opening the Save As
   box, and leaves the key to the browser. A read-only editor with no `onSave`, a viewer, has it off already, as it
