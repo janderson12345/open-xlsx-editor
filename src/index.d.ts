@@ -204,7 +204,9 @@ export declare function mountXlsxEditor(
     bytes?: Uint8Array | ArrayBuffer; fileName?: string; theme?: 'light' | 'dark';
     /** Show the workbook only: no ribbon, nothing editable. */
     readOnly?: boolean;
-    /** Ribbon tabs or groups turned off: { home: false }, { font: false, number: false }. */
+    /** Ribbon tabs or groups turned off: { home: false }, { font: false, number: false }. { saveAs: false } turns off
+     *  Save As (F12, then left to the browser); it is off already when readOnly is set without onSave, unless
+     *  { saveAs: true }. */
     features?: Record<string, boolean>;
     /** false hides the ribbon but keeps editing. */
     toolbar?: boolean;

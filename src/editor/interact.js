@@ -248,8 +248,8 @@ export function attachEditing(root, ctx) {
     else if (key === 'F2' && e.shiftKey) ctx.editNote?.();
     else if (key === 'F2') startEdit('edit');
     else if (key === 'F11' && e.shiftKey) cmd.run('insertSheet');
-    // (F12: Save As, files.js.)
-    else if (key === 'F12' && !ctrl && !e.shiftKey && !e.altKey) ctx.saveAs?.();
+    // (F12: Save As, files.js; where it's off, `features.saveAs`, the key is left to the browser.)
+    else if (key === 'F12' && !ctrl && !e.shiftKey && !e.altKey && ctx.saveAsOn?.() !== false) ctx.saveAs?.();
     else if (key === 'Delete') cmd.run('clear');
     else if (key === 'Escape') { if (cmd.run('dropClip')) announce('Copy cancelled'); }
     else if (key === 'Backspace') startEdit('enter', '');

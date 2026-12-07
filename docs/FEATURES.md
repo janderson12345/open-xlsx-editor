@@ -188,7 +188,7 @@ changes); one typed here shows #NAME? until Excel opens the file. Excel's saved 
 | Feature | Status | Notes |
 |---|---|---|
 | Open, Save | Done | Through the host: `open(bytes)`, `save()`. |
-| Save As | Done | The Save As box (F12, `saveAs()`): .xlsx, .xlsm, .csv (separator and encoding), .txt (Text or Unicode Text), .pdf when the host gives `exportPdf`; the active-sheet note for text types; the file to `onSave` or downloaded. Text files byte for byte as Excel's (docs/CSV.md). |
+| Save As | Done | `features: { saveAs: false }` turns it off (F12 left to the browser); off already when `readOnly` without `onSave` (a viewer), unless `saveAs: true`. The Save As box (F12, `saveAs()`): .xlsx, .xlsm, .csv (separator and encoding), .txt (Text or Unicode Text), .pdf when the host gives `exportPdf`; the active-sheet note for text types; the file to `onSave` or downloaded. Text files byte for byte as Excel's (docs/CSV.md). |
 | Language and region (Options > Advanced > separators) | Done | The `locale` option and `setLocale()`: separators, date order, built-in format 14, `;` in formulas (300 of 300 cells as Excel shows them with its separators changed; docs/LOCALE.md). Function names stay English. |
 | Print | Done | |
 | Properties (title, author) | Kept | |

@@ -995,6 +995,7 @@
   pointer-events: none;
 }
 .oxe-sel-range,
+.oxe-sel-outline,
 .oxe-sel-active {
   position: absolute;
   box-sizing: border-box;
@@ -1007,9 +1008,15 @@
   background: var(--oxe-sel-fill);
   border: 1px solid var(--oxe-sel);
 }
-.oxe-sel-active {
+.oxe-sel-active,
+.oxe-sel-outline {
   border: 2px solid var(--oxe-sel);
 }
+/* (One range: the shading without an edge, the outline round it; the active cell inside it unshaded and unmarked.
+   Several ranges: each with a thin edge, the active cell with a thin one.) */
+.oxe-sel-range.oxe-sel-one { border: 0; }
+.oxe-sel-active.oxe-sel-in { border: 0; }
+.oxe-sel-active.oxe-sel-thin { border-width: 1px; }
 
 /* The fill handle (selection.js): a small square on the selection's bottom-right corner; dragged, the cells it will
    fill outlined in grey dashes. */
