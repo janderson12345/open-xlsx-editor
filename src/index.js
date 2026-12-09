@@ -75,7 +75,7 @@ export { OMF_VERSION } from './editor/omf.js';
  *   turns off its keys (Ctrl+B with `font: false`). `saveAs: false` turns off Save As (F12, left to the browser then);
  *   it is off already when `readOnly` and no `onSave` are given, unless `saveAs: true`. (`saveAs()` itself still
  *   works for the host.)
- *   `save` turns Save (Ctrl+S and its button) on or off: on by default only with `onSaveFile`.
+ *   `save: false` turns Save (Ctrl+S and its button) off; it is on only with `onSaveFile`.
  * - `toolbar`: false hides the ribbon but keeps editing.
  * - `ribbon`: 'simple' starts with the one-line simplified ribbon, 'classic' with the full one (without it, the one
  *   the user last chose in this browser); the user can still switch with the ribbon's own button. `setRibbon()`
@@ -97,8 +97,8 @@ export { OMF_VERSION } from './editor/omf.js';
  * - `onSave({ fileName, type, bytes, mime })`: Save As's file (F12, `saveAs()`); without it, the browser downloads it.
  * - `onSaveFile(bytes, fileName)`: Save (the Save button before the ribbon's tabs, Ctrl+S, `requestSave()`), the
  *   workbook in its own kind for the host to write back where it came from; may return a promise, the workbook marked
- *   saved when it resolves, the message shown and left unsaved when it rejects. Save is offered only with it, unless
- *   `features.save` says otherwise (true without it: downloaded); never read-only. Save As keeps using `onSave`.
+ *   saved when it resolves, the message shown and left unsaved when it rejects. Save is offered only with it and not
+ *   with `features.save` false; never read-only. Save As keeps using `onSave`.
  *   `exportPdf(editor)`: a PDF export (open-xlsx-editor/pdf's exportPdf) for Save As to offer PDF.
  * - `styleBooks`: workbooks Home > Cell Styles > Merge Styles offers besides the others open on the page ([{ fileName,
  *   bytes }] or [{ fileName, workbook }], or a function giving them when the box opens).
@@ -485,9 +485,11 @@ export function mountXlsxEditor(host, options = {}) {
     importText: (bytes, fileName, how) => files.importText(bytes, fileName, how),
     /** Save As (F12): the box, then the file to `onSave` or downloaded; resolves to { fileName, type, bytes, mime }. */
     saveAs: (choice) => files.saveAs(choice),
-    /** Save (Ctrl+S, the Save button): the workbook to `onSaveFile`, or downloaded; resolves to true when saved, false
-     *  when the hook rejected (its message shown). While a save runs, the one running. */
-    requestSave: () => files.saveFile(),
+    /** Save (Ctrl+S, the Save button): the workbook to `onSaveFile`; resolves to true when saved, false when Save is
+     *  off; rejects with the hook's error (its message shown too). While a save runs, the one running. */
+    requestSave: () => (save.on() ? files.saveFile() : Promise.resolve(false)),
+    /** Whether a save is running. */
+    get saving() { return !!state.saving; },
     /** Whether the workbook has changes not saved by Save or `markSaved()` since it was opened. */
     get dirty() { return state.changes !== state.savedAt; },
     /** The workbook marked saved as it is now (a host that saved `save()`'s bytes itself). */

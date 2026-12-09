@@ -138,7 +138,7 @@ const ctrlS = (sel) => page.evaluate((sel) => {
   document.querySelector(sel).dispatchEvent(e);
   return e.defaultPrevented;
 }, sel);
-const plain = await page.evaluate(() => ({ button: !!document.querySelector('.oxe-qat:not([hidden])') }));
+const plain = await page.evaluate(() => ({ button: !!document.querySelector('.oxe-qsave:not([hidden])') }));
 plain.stopped = await ctrlS('.oxe-grid');
 check(!plain.button && !plain.stopped, 'Save without onSaveFile: no Save button, Ctrl+S left to the browser', JSON.stringify(plain));
 
@@ -155,16 +155,16 @@ await page.evaluate(() => {
 });
 const grid2 = '#save-host .oxe-grid';
 const first = await page.evaluate(() => {
-  const b = document.querySelector('#save-host .oxe-qat');
+  const b = document.querySelector('#save-host .oxe-qsave');
   const clean = window.saveEd.dirty;
   window.saveEd.enter('A1', 'changed');
   return { shown: !!b && !b.hidden, clean, dirty: window.saveEd.dirty };
 });
 const pressed = [await ctrlS(grid2), await ctrlS(grid2)];
 const pending = await page.evaluate(() => ({ calls: window.saveCalls.length, name: window.saveCalls[0]?.fileName, pk: window.saveCalls[0]?.pk,
-  disabled: document.querySelector('#save-host .oxe-qat').disabled }));
+  disabled: document.querySelector('#save-host .oxe-qsave').disabled }));
 await page.evaluate(() => window.saveCalls[0].resolve());
-await page.waitForFunction(() => !document.querySelector('#save-host .oxe-qat').disabled);
+await page.waitForFunction(() => !document.querySelector('#save-host .oxe-qsave').disabled);
 const resolved = await page.evaluate(() => ({ dirty: window.saveEd.dirty }));
 check(first.shown && !first.clean && first.dirty && pressed.every(Boolean) && pending.calls === 1 && pending.name === 'report.xlsx' && pending.pk && pending.disabled && !resolved.dirty,
   'Save with onSaveFile: the button shown, Ctrl+S calls the hook once while it is pending (the button disabled), the workbook saved when it resolves',
@@ -173,18 +173,24 @@ check(first.shown && !first.clean && first.dirty && pressed.every(Boolean) && pe
 const failed = await page.evaluate(async () => {
   window.saveEd.enter('A2', 'again');
   const run = window.saveEd.requestSave();
+  const saving = window.saveEd.saving;
   window.saveCalls[1].reject(new Error('The server is not answering'));
+  const err = await run.then(() => null, (e) => e.message);
   await new Promise((r) => setTimeout(r, 50));
   const msg = document.querySelector('#save-host dialog[open] .oxe-dialog-text')?.textContent;
   document.querySelector('#save-host dialog[open] .oxe-dialog-buttons button').click();
-  return { msg, ok: await run, dirty: window.saveEd.dirty };
+  return { saving, err, msg, dirty: window.saveEd.dirty, after: window.saveEd.saving };
 });
-await page.evaluate(() => window.saveEd.setReadOnly(true));
-const ro = await page.evaluate(() => ({ button: !document.querySelector('#save-host .oxe-qat').hidden }));
+await page.evaluate(() => window.saveEd.setFeatures({ save: false }));
+const featOff = await page.evaluate(async () => ({ button: !document.querySelector('#save-host .oxe-qsave').hidden, request: await window.saveEd.requestSave() }));
+featOff.stopped = await ctrlS(grid2);
+await page.evaluate(() => { window.saveEd.setFeatures({ save: undefined }); window.saveEd.setReadOnly(true); });
+const ro = await page.evaluate(async () => ({ button: !document.querySelector('#save-host .oxe-qsave').hidden, request: await window.saveEd.requestSave() }));
 ro.stopped = await ctrlS(grid2);
 await page.evaluate(() => { window.saveEd.destroy(); document.getElementById('save-host').remove(); });
-check(failed.msg === 'The server is not answering' && failed.ok === false && failed.dirty && !ro.button && !ro.stopped,
-  'Save rejected: its message shown, the workbook left unsaved; read-only, no Save button and Ctrl+S left to the browser',
-  JSON.stringify({ failed, ro }));
+check(failed.saving && failed.err === 'The server is not answering' && failed.msg === "Couldn't save report.xlsx: The server is not answering. Your changes are still here; try Save again."
+  && failed.dirty && !failed.after && !ro.button && !ro.stopped && ro.request === false && !featOff.button && !featOff.stopped && featOff.request === false,
+  'Save rejected: requestSave rejects with its error, the message shown, the workbook left unsaved; read-only or features.save false, no Save button, Ctrl+S left to the browser, requestSave false',
+  JSON.stringify({ failed, ro, featOff }));
 
 await finish();

@@ -94,7 +94,8 @@ editor.command('toggleFont', 'b'); // what the ribbon's buttons do, on the selec
 editor.save({ as: 'xltx' });   // as a template, or a template as 'xlsx'
 editor.saveCsv({ sep: ';', encoding: 'windows-1252' }); // the sheet shown as a CSV or text file (docs/CSV.md)
 editor.saveAs();               // the Save As box (F12): .xlsx, .xlsm, .csv, .txt, .pdf; the file to onSave or downloaded
-await editor.requestSave();    // Save (Ctrl+S, the Save button): the workbook to onSaveFile; true once saved
+await editor.requestSave();    // Save (Ctrl+S, the Save button): the workbook to onSaveFile; true once saved,
+                               // false with Save off, rejects with the hook's error; editor.saving while it runs
 editor.dirty;                  // changes not saved yet; editor.markSaved() after saving save()'s bytes yourself
 editor.importText(bytes, 'data.txt'); // the Text Import box, into a new workbook ({ into: 'sheet' }: at the active cell)
 editor.setLocale('de-DE');     // numbers, dates and formulas shown and typed as in Germany (docs/LOCALE.md)
@@ -130,7 +131,8 @@ const editor = mountXlsxEditor(el, {
   onSave: ({ fileName, bytes }) => {},  // Save As's file; without it, the browser downloads it
   onSaveFile: async (bytes, fileName) => {}, // Save (Ctrl+S, the button before the tabs): write the workbook back;
                                         // resolved, it is marked saved; rejected, the message shown, left unsaved
-                                        // (only with it, unless features: { save }; never read-only; Save As keeps onSave)
+                                        // (only with it; features: { save: false } and readOnly turn it off; Save As
+                                        // keeps onSave). The same as open-docx-editor's onSaveFile.
   onRefreshQuery: async ({ name, kind, connection, m, target }) => rows, // Data > Refresh: a query's rows (docs/QUERIES.md)
   exportPdf,                            // from 'open-xlsx-editor/pdf': Save As then offers PDF
   onChange: () => {},                   // the workbook changed

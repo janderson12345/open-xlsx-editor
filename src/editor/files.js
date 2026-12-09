@@ -106,37 +106,35 @@ export function createFiles({ root, state, options, editing, restyled, api, show
     },
     /**
      * Save: the workbook in its own kind (.xlsx, .xlsm, or a template's) given to the host's `onSaveFile(bytes,
-     * fileName)` to write back where it came from, or downloaded without one. One at a time: while one runs, another
-     * gives the one running. The workbook is marked saved as it was when its bytes were taken (an edit made while the
-     * host writes stays unsaved) once the hook resolves; a rejection's message is shown and it stays unsaved. Resolves
-     * to true when saved, false when not.
+     * fileName)` to write back where it came from (savefile.js offers it only with one). One at a time: while one
+     * runs, another gives the one running. Once the hook resolves the workbook is marked saved, unless it was edited
+     * meanwhile or another was opened; resolves to true. When it rejects, the message is shown, the workbook stays
+     * unsaved and the promise rejects with the hook's error. As open-docx-editor's Save.
      */
     saveFile() {
       if (state.saving) return state.saving;
       const wb = state.workbook;
       if (!wb) return Promise.reject(new Error('no workbook open'));
       const run = (async () => {
-        let ok = false;
         try {
           const bytes = api().save();
           // (A text file opened is saved as a workbook, as Excel's Keep Current Format offers no CSV of every sheet: the
           // name follows the bytes.)
-          const kind = wb.fileType || 'xlsx';
           const name = (state.fileName || 'Book1').replace(/\.(csv|txt|tsv|prn)$/i, '');
-          const fileName = /\.x[a-z]{3}$/i.test(name) ? name : `${name}.${kind}`;
+          const fileName = /\.x[a-z]{3}$/i.test(name) ? name : `${name}.${wb.fileType || 'xlsx'}`;
           if (fileName !== state.fileName) { state.fileName = fileName; wb.fileName = fileName; }
           const at = state.changes;
-          if (options.onSaveFile) await options.onSaveFile(bytes, fileName);
-          else download({ fileName, bytes, mime: MIME[kind] || MIME.xlsx });
-          state.savedAt = at;
-          ok = true;
+          await options.onSaveFile(bytes, fileName);
+          if (state.workbook === wb && state.changes === at) state.savedAt = at;
+          return true;
         } catch (e) {
-          await messageBox(root, e?.message || String(e));
+          // (Not waited for: a host's requestSave() hears of it at once.)
+          messageBox(root, `Couldn't save ${state.fileName || 'the workbook'}: ${e?.message || e}. Your changes are still here; try Save again.`).then(back);
+          throw e;
+        } finally {
+          state.saving = null;
+          showSave?.();
         }
-        state.saving = null;
-        showSave?.();
-        back();
-        return ok;
       })();
       state.saving = run;
       showSave?.();
