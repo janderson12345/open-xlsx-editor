@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.4
 
 - **Save for a host**: `onSaveFile(bytes, fileName)` gives an app that loaded the workbook from somewhere (a server,
   a database, a jsreport asset) a Save to write it back there, apart from Save As (`onSave`), which stays a copy. A
