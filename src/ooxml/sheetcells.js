@@ -14,7 +14,9 @@ import { parseRange } from './refs.js';
  *  The readers add, where they apply: `shared` (the index of the shared formula the cell belongs to; `f` is then its
  *  own text, worked out from the group's first cell), `array` (an array formula's range, on its first cell) and
  *  `dataTable`. */
-export const makeCell = (t, v, s, f) => ({ t, v, s, f });
+// (A formula as some writers put it, =SUM(G4:G19) with the = typed in front: Excel reads it as SUM(G4:G19) and works
+// it out, html-to-xlsx's totals among them. Kept here without the =, so it is worked out too.)
+export const makeCell = (t, v, s, f) => ({ t, v, s, f: f != null && f.charCodeAt(0) === 61 ? f.slice(1) : f });
 /** A text cell's rich-text runs (strings.js stringItemRuns), kept as `runs` for drawing it. */
 export const withRuns = (cell, runs) => (runs ? Object.assign(cell, { runs }) : cell);
 
