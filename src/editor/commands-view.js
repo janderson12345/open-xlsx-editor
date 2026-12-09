@@ -140,7 +140,8 @@ export function viewCommands(env) {
     showFormulaBar(on) {
       const now = on ?? !ctx.formulaBar();
       ctx.formulaBar(now);
-      ctx.changed?.();
+      // (Not an unsaved change: it isn't in the file.)
+      ctx.changed?.({ view: true });
       ctx.announce(now ? 'Formula bar shown' : 'Formula bar hidden');
       return true;
     },

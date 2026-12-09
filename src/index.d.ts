@@ -156,6 +156,13 @@ export interface XlsxEditor {
   importText(bytes: Uint8Array | ArrayBuffer, fileName?: string, options?: { into?: 'new' | 'sheet'; settings?: Partial<TextImportSettings>; ask?: boolean }): Promise<unknown>;
   /** Save As (F12): the box (or `choice` as it would answer), the file given to onSave or downloaded. */
   saveAs(choice?: SaveAsChoice): Promise<SavedFile | null>;
+  /** Save (Ctrl+S, the Save button): the workbook in its own kind to onSaveFile, or downloaded without it; true once
+   *  saved, false when onSaveFile rejected (its message shown). While a save runs, the one running. */
+  requestSave(): Promise<boolean>;
+  /** Whether the workbook has changes not saved by Save or markSaved() since it was opened. */
+  readonly dirty: boolean;
+  /** The workbook marked saved as it is now (a host that saved save()'s bytes itself). */
+  markSaved(): void;
   /** The page's country settings (docs/LOCALE.md): a tag ('de-DE') or settings over one. */
   setLocale(locale: string | Partial<LocaleSettings>): LocaleSettings;
   readonly locale: LocaleSettings;
@@ -206,7 +213,7 @@ export declare function mountXlsxEditor(
     readOnly?: boolean;
     /** Ribbon tabs or groups turned off: { home: false }, { font: false, number: false }. { saveAs: false } turns off
      *  Save As (F12, then left to the browser); it is off already when readOnly is set without onSave, unless
-     *  { saveAs: true }. */
+     *  { saveAs: true }. { save } turns Save (Ctrl+S and its button) on or off: on by default only with onSaveFile. */
     features?: Record<string, boolean>;
     /** false hides the ribbon but keeps editing. */
     toolbar?: boolean;
@@ -243,6 +250,10 @@ export declare function mountXlsxEditor(
     locale?: string | Partial<LocaleSettings>;
     /** Save As's file; without it, the browser downloads it. */
     onSave?: (file: SavedFile) => void;
+    /** Save (Ctrl+S, the Save button before the tabs, requestSave()): the workbook in its own kind, to write back
+     *  where it came from. Resolved, the workbook is marked saved; rejected, the message is shown and it stays
+     *  unsaved. Save is offered only with it (features: { save } over that), never read-only. */
+    onSaveFile?: (bytes: Uint8Array, fileName: string) => void | Promise<void>;
     /** Data > Refresh and Refresh All for a query or connection loaded to a table: the host gets its rows (a page can't
      *  reach a database or run Power Query's M); the editor writes them into the table as Excel does. Without it,
      *  Excel's words that the connection can't be refreshed. A rejection's message is shown after them. */

@@ -56,6 +56,7 @@ import { parseRef } from './ooxml/refs.js';
 import { namesOnSheet } from './ooxml/names.js';
 import { AgentWorkbook } from './agent.js';
 import { createFiles } from './editor/files.js';
+import { createSave } from './editor/savefile.js';
 import { setLocale, currentLocale, browserLocale } from './ooxml/locale.js';
 import { offerBook, openBook } from './editor/pagebooks.js';
 
@@ -74,6 +75,7 @@ export { OMF_VERSION } from './editor/omf.js';
  *   turns off its keys (Ctrl+B with `font: false`). `saveAs: false` turns off Save As (F12, left to the browser then);
  *   it is off already when `readOnly` and no `onSave` are given, unless `saveAs: true`. (`saveAs()` itself still
  *   works for the host.)
+ *   `save` turns Save (Ctrl+S and its button) on or off: on by default only with `onSaveFile`.
  * - `toolbar`: false hides the ribbon but keeps editing.
  * - `ribbon`: 'simple' starts with the one-line simplified ribbon, 'classic' with the full one (without it, the one
  *   the user last chose in this browser); the user can still switch with the ribbon's own button. `setRibbon()`
@@ -93,6 +95,10 @@ export { OMF_VERSION } from './editor/omf.js';
  * - `locale`: the country settings numbers and dates are shown and typed in ('de-DE', or { tag, decimal, group,
  *   dateOrder, ... }: ooxml/locale.js, docs/LOCALE.md); the browser's language without it. `setLocale()` changes it.
  * - `onSave({ fileName, type, bytes, mime })`: Save As's file (F12, `saveAs()`); without it, the browser downloads it.
+ * - `onSaveFile(bytes, fileName)`: Save (the Save button before the ribbon's tabs, Ctrl+S, `requestSave()`), the
+ *   workbook in its own kind for the host to write back where it came from; may return a promise, the workbook marked
+ *   saved when it resolves, the message shown and left unsaved when it rejects. Save is offered only with it, unless
+ *   `features.save` says otherwise (true without it: downloaded); never read-only. Save As keeps using `onSave`.
  *   `exportPdf(editor)`: a PDF export (open-xlsx-editor/pdf's exportPdf) for Save As to offer PDF.
  * - `styleBooks`: workbooks Home > Cell Styles > Merge Styles offers besides the others open on the page ([{ fileName,
  *   bytes }] or [{ fileName, workbook }], or a function giving them when the box opens).
@@ -113,6 +119,8 @@ export function mountXlsxEditor(host, options = {}) {
   // (The page's country settings, as Excel takes the computer's: ooxml/locale.js.)
   setLocale(options.locale ?? browserLocale());
   const state = { onEdit: new Set(), onSelect: new Set(), circles: new WeakMap(), workbook: null, grid: null, tabs: null, ribbon: null, sheetIndex: 0, fileName: null, looks: {}, readOnly: !!options.readOnly, editing: null,
+    // (Edits made, the count when last saved, and the save running: files.js saveFile.)
+    changes: 0, savedAt: 0, saving: null,
     features: { ...(options.features || {}) }, toolbar: options.toolbar !== false, ribbonMode: options.ribbon ?? null };
   const at = (ref) => {
     const p = typeof ref === 'string' ? parseRef(ref) : ref;
@@ -279,6 +287,7 @@ export function mountXlsxEditor(host, options = {}) {
     state.grid.setLooks(state.looks);
   };
   const placeRibbon = () => {
+    save.show();
     if (!state.ribbon) return;
     state.ribbon.el.hidden = state.readOnly || !state.toolbar;
     state.ribbon.setFeatures(state.features);
@@ -304,6 +313,7 @@ export function mountXlsxEditor(host, options = {}) {
       // (The layout the page asked for, then the user's switch kept when the ribbon is made again.)
       mode: state.ribbonMode,
       onMode: (m) => { state.ribbonMode = m; },
+      quick: [save.button],
     });
     placeRibbon();
     // (Find and Replace: a bar under the ribbon, there with the ribbon hidden too.)
@@ -388,7 +398,9 @@ export function mountXlsxEditor(host, options = {}) {
     else window.open(to.url, '_blank', 'noopener,noreferrer');
   };
   // (Text Import, Save As and the locale: editor/files.js.)
-  const files = createFiles({ root, state, options, editing, restyled, api: () => api });
+  const files = createFiles({ root, state, options, editing, restyled, api: () => api, showSave: () => save.show() });
+  // (Save, Ctrl+S, for a host's onSaveFile: editor/savefile.js.)
+  const save = createSave({ root, state, options, files });
   const { act, lines, askInvalid, showValidation, listMenu, openFilter, filterMenu, cellMenu, chartMenu, objectMenu, headerMenu } = createActs({ root, state, options, at, editing, menu, sheetActs, allowed, followLink, files });
   const api = {
     /** Open a workbook (or a .csv, by its `fileName`) and show the sheet it opens on (its active tab, or the first
@@ -427,6 +439,8 @@ export function mountXlsxEditor(host, options = {}) {
       if (options.fillLists) wb.fillLists = options.fillLists;
       state.sheetIndex = i;
       state.fileName = fileName;
+      state.changes = 0;
+      state.savedAt = 0;
       state.looks = looksOf(wb);
       if (state.grid) { state.grid.setSheet(sheet, wb.sheets[i].name, state.looks); state.grid.setNotes(readNotes(wb, i)); showConditional(); }
       else {
@@ -471,6 +485,13 @@ export function mountXlsxEditor(host, options = {}) {
     importText: (bytes, fileName, how) => files.importText(bytes, fileName, how),
     /** Save As (F12): the box, then the file to `onSave` or downloaded; resolves to { fileName, type, bytes, mime }. */
     saveAs: (choice) => files.saveAs(choice),
+    /** Save (Ctrl+S, the Save button): the workbook to `onSaveFile`, or downloaded; resolves to true when saved, false
+     *  when the hook rejected (its message shown). While a save runs, the one running. */
+    requestSave: () => files.saveFile(),
+    /** Whether the workbook has changes not saved by Save or `markSaved()` since it was opened. */
+    get dirty() { return state.changes !== state.savedAt; },
+    /** The workbook marked saved as it is now (a host that saved `save()`'s bytes itself). */
+    markSaved() { state.savedAt = state.changes; },
     /** The page's country settings (docs/LOCALE.md), the sheet drawn again in them. */
     setLocale: (spec) => files.setLocale(spec),
     get locale() { return currentLocale(); },
@@ -515,6 +536,7 @@ export function mountXlsxEditor(host, options = {}) {
     setPassword(password) {
       if (!state.workbook) throw new Error('no workbook open');
       state.workbook.setPassword(password || null);
+      state.changes++;
       options.onChange?.();
     },
     /** Whether the workbook open is saved with a password. */

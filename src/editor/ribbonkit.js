@@ -33,6 +33,7 @@ const ICON_PATHS = {
   '⤒': 'M5 4h14 M12 20V8 M8 12l4-4 4 4',
   '↕': 'M5 12h14 M12 3v6 M9 6l3 3 3-3 M12 21v-6 M9 18l3-3 3 3',
   '⤓': 'M5 20h14 M12 4v12 M8 12l4 4 4-4',
+  '💾': 'M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6',
 };
 export function iconize(root) {
   root.querySelectorAll('.oxe-ico, .oxe-ctxico').forEach((e) => {

@@ -130,4 +130,61 @@ check(!off.box && !off.stopped && !viewer.box && !viewer.stopped && forced.box &
   'Save As off: features.saveAs false, or read-only with no onSave, F12 opens nothing and is left to the browser; saveAs: true opens it read-only too',
   JSON.stringify({ off, viewer, forced, back }));
 
+// Save for a host's onSaveFile (savefile.js): no button and Ctrl+S left to the browser without one (the demo has
+// none); with one, the button before the tabs, Ctrl+S calling the hook once while a save is pending, the workbook
+// marked saved when it resolves, and the message shown and left unsaved when it rejects; read-only, none again.
+const ctrlS = (sel) => page.evaluate((sel) => {
+  const e = new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: true, bubbles: true, cancelable: true });
+  document.querySelector(sel).dispatchEvent(e);
+  return e.defaultPrevented;
+}, sel);
+const plain = await page.evaluate(() => ({ button: !!document.querySelector('.oxe-qat:not([hidden])') }));
+plain.stopped = await ctrlS('.oxe-grid');
+check(!plain.button && !plain.stopped, 'Save without onSaveFile: no Save button, Ctrl+S left to the browser', JSON.stringify(plain));
+
+await page.evaluate(() => {
+  const host = document.createElement('div');
+  host.id = 'save-host';
+  host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:500px;z-index:50;background:#fff';
+  document.body.append(host);
+  window.saveCalls = [];
+  window.saveEd = window.mountXlsxEditor(host, {
+    bytes: window.oxe.save(), fileName: 'report.xlsx',
+    onSaveFile: (bytes, fileName) => new Promise((resolve, reject) => { window.saveCalls.push({ fileName, pk: bytes[0] === 0x50 && bytes[1] === 0x4b, resolve, reject }); }),
+  });
+});
+const grid2 = '#save-host .oxe-grid';
+const first = await page.evaluate(() => {
+  const b = document.querySelector('#save-host .oxe-qat');
+  const clean = window.saveEd.dirty;
+  window.saveEd.enter('A1', 'changed');
+  return { shown: !!b && !b.hidden, clean, dirty: window.saveEd.dirty };
+});
+const pressed = [await ctrlS(grid2), await ctrlS(grid2)];
+const pending = await page.evaluate(() => ({ calls: window.saveCalls.length, name: window.saveCalls[0]?.fileName, pk: window.saveCalls[0]?.pk,
+  disabled: document.querySelector('#save-host .oxe-qat').disabled }));
+await page.evaluate(() => window.saveCalls[0].resolve());
+await page.waitForFunction(() => !document.querySelector('#save-host .oxe-qat').disabled);
+const resolved = await page.evaluate(() => ({ dirty: window.saveEd.dirty }));
+check(first.shown && !first.clean && first.dirty && pressed.every(Boolean) && pending.calls === 1 && pending.name === 'report.xlsx' && pending.pk && pending.disabled && !resolved.dirty,
+  'Save with onSaveFile: the button shown, Ctrl+S calls the hook once while it is pending (the button disabled), the workbook saved when it resolves',
+  JSON.stringify({ first, pressed, pending, resolved }));
+
+const failed = await page.evaluate(async () => {
+  window.saveEd.enter('A2', 'again');
+  const run = window.saveEd.requestSave();
+  window.saveCalls[1].reject(new Error('The server is not answering'));
+  await new Promise((r) => setTimeout(r, 50));
+  const msg = document.querySelector('#save-host dialog[open] .oxe-dialog-text')?.textContent;
+  document.querySelector('#save-host dialog[open] .oxe-dialog-buttons button').click();
+  return { msg, ok: await run, dirty: window.saveEd.dirty };
+});
+await page.evaluate(() => window.saveEd.setReadOnly(true));
+const ro = await page.evaluate(() => ({ button: !document.querySelector('#save-host .oxe-qat').hidden }));
+ro.stopped = await ctrlS(grid2);
+await page.evaluate(() => { window.saveEd.destroy(); document.getElementById('save-host').remove(); });
+check(failed.msg === 'The server is not answering' && failed.ok === false && failed.dirty && !ro.button && !ro.stopped,
+  'Save rejected: its message shown, the workbook left unsaved; read-only, no Save button and Ctrl+S left to the browser',
+  JSON.stringify({ failed, ro }));
+
 await finish();

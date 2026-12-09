@@ -5,10 +5,11 @@ import { el, iconize, slug, ribbonKit } from './ribbonkit.js';
 
 /**
  * A ribbon in `container`. `tabs`: { name: (kit) => { groups: [elements], update(look) } }; `home()` gives focus back
- * to the sheet (a tab with `contextual()` is shown only while it gives true); `mode` 'simple' or 'classic' to start in that layout (else the one remembered), `onMode(mode)` told
+ * to the sheet (a tab with `contextual()` is shown only while it gives true); `quick`: buttons put before the tabs, as
+ * Excel's Quick Access Toolbar (Save); `mode` 'simple' or 'classic' to start in that layout (else the one remembered), `onMode(mode)` told
  * of each change. Returns { update(look), setFeatures(f), features, setMode(mode), mode, showTab(name), destroy() }.
  */
-export function createRibbon(container, { tabs, home, mode = null, onMode = null }) {
+export function createRibbon(container, { tabs, home, mode = null, onMode = null, quick = [] }) {
   const kit = ribbonKit(container, home);
   const { pop, closeMenu } = kit;
   const built = Object.fromEntries(Object.entries(tabs).map(([name, make]) => [name, make(kit)]));
@@ -17,7 +18,7 @@ export function createRibbon(container, { tabs, home, mode = null, onMode = null
   const tabBtns = {};
   const strip = el('div', { class: 'oxe-rtabs' });
   const tablist = el('div', { class: 'oxe-rtablist', role: 'tablist', 'aria-label': 'Ribbon tabs' });
-  strip.append(tablist);
+  strip.append(...quick, tablist);
   const ribbonId = `oxe-rb${Math.random().toString(36).slice(2, 7)}`;
   const body = el('div', { class: 'oxe-ribbon' });
   let seq = 0;

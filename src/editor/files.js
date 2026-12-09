@@ -1,7 +1,7 @@
 // Text files in and the workbook out: the Text Import box's file read into a new workbook or at the active cell (Data
 // > From Text/CSV), Save As (F12) and its box giving the bytes of the type chosen to the host's onSave, or to the
-// browser as a download, and the page's locale changed with the grid drawn again. The editor's api (index.js) and its
-// ribbon (acts.js) both come here.
+// browser as a download, Save (Ctrl+S) giving the workbook to the host's onSaveFile, and the page's locale changed
+// with the grid drawn again. The editor's api (index.js) and its ribbon (acts.js) both come here.
 import { textImportBox } from './textimportbox.js';
 import { saveAsBox } from './saveasbox.js';
 import { messageBox } from './dialogs.js';
@@ -26,8 +26,9 @@ function download({ fileName, bytes, mime }) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** `env`: { root, state, options, editing, api: () => the editor's api }. */
-export function createFiles({ root, state, options, editing, restyled, api }) {
+/** `env`: { root, state, options, editing, restyled, api: () => the editor's api, showSave: () => the Save button
+ *  drawn again }. */
+export function createFiles({ root, state, options, editing, restyled, api, showSave }) {
   const back = () => state.grid?.el.focus({ preventScroll: true });
   const files = {
     /**
@@ -102,6 +103,44 @@ export function createFiles({ root, state, options, editing, restyled, api }) {
       else download(out);
       back();
       return out;
+    },
+    /**
+     * Save: the workbook in its own kind (.xlsx, .xlsm, or a template's) given to the host's `onSaveFile(bytes,
+     * fileName)` to write back where it came from, or downloaded without one. One at a time: while one runs, another
+     * gives the one running. The workbook is marked saved as it was when its bytes were taken (an edit made while the
+     * host writes stays unsaved) once the hook resolves; a rejection's message is shown and it stays unsaved. Resolves
+     * to true when saved, false when not.
+     */
+    saveFile() {
+      if (state.saving) return state.saving;
+      const wb = state.workbook;
+      if (!wb) return Promise.reject(new Error('no workbook open'));
+      const run = (async () => {
+        let ok = false;
+        try {
+          const bytes = api().save();
+          // (A text file opened is saved as a workbook, as Excel's Keep Current Format offers no CSV of every sheet: the
+          // name follows the bytes.)
+          const kind = wb.fileType || 'xlsx';
+          const name = (state.fileName || 'Book1').replace(/\.(csv|txt|tsv|prn)$/i, '');
+          const fileName = /\.x[a-z]{3}$/i.test(name) ? name : `${name}.${kind}`;
+          if (fileName !== state.fileName) { state.fileName = fileName; wb.fileName = fileName; }
+          const at = state.changes;
+          if (options.onSaveFile) await options.onSaveFile(bytes, fileName);
+          else download({ fileName, bytes, mime: MIME[kind] || MIME.xlsx });
+          state.savedAt = at;
+          ok = true;
+        } catch (e) {
+          await messageBox(root, e?.message || String(e));
+        }
+        state.saving = null;
+        showSave?.();
+        back();
+        return ok;
+      })();
+      state.saving = run;
+      showSave?.();
+      return run;
     },
     /** The page's locale (ooxml/locale.js) set, and the sheet and formula bar drawn in it. */
     setLocale(spec) {

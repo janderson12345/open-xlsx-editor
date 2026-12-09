@@ -94,6 +94,8 @@ editor.command('toggleFont', 'b'); // what the ribbon's buttons do, on the selec
 editor.save({ as: 'xltx' });   // as a template, or a template as 'xlsx'
 editor.saveCsv({ sep: ';', encoding: 'windows-1252' }); // the sheet shown as a CSV or text file (docs/CSV.md)
 editor.saveAs();               // the Save As box (F12): .xlsx, .xlsm, .csv, .txt, .pdf; the file to onSave or downloaded
+await editor.requestSave();    // Save (Ctrl+S, the Save button): the workbook to onSaveFile; true once saved
+editor.dirty;                  // changes not saved yet; editor.markSaved() after saving save()'s bytes yourself
 editor.importText(bytes, 'data.txt'); // the Text Import box, into a new workbook ({ into: 'sheet' }: at the active cell)
 editor.setLocale('de-DE');     // numbers, dates and formulas shown and typed as in Germany (docs/LOCALE.md)
 await editor.whenSettled();    // the fonts the sheet asked for loaded and the grid drawn; also an oxe-settled event
@@ -126,6 +128,9 @@ const editor = mountXlsxEditor(el, {
   people: [{ name: 'Sam Lee', userId: 'sam.lee@example.com' }], // whom @ offers in a comment, besides the workbook's
   locale: 'de-DE',                      // country settings for numbers and dates; without it, the browser's language
   onSave: ({ fileName, bytes }) => {},  // Save As's file; without it, the browser downloads it
+  onSaveFile: async (bytes, fileName) => {}, // Save (Ctrl+S, the button before the tabs): write the workbook back;
+                                        // resolved, it is marked saved; rejected, the message shown, left unsaved
+                                        // (only with it, unless features: { save }; never read-only; Save As keeps onSave)
   onRefreshQuery: async ({ name, kind, connection, m, target }) => rows, // Data > Refresh: a query's rows (docs/QUERIES.md)
   exportPdf,                            // from 'open-xlsx-editor/pdf': Save As then offers PDF
   onChange: () => {},                   // the workbook changed

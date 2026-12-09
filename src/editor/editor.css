@@ -1398,6 +1398,12 @@
   min-width: 0;
 }
 .oxe-rtabs-fill { flex: 1; }
+/* (Save, for a host's onSaveFile: savefile.js; before the tabs, where Excel's Quick Access Toolbar has it.) */
+.oxe-toolbar button.oxe-qat {
+  height: 30px;
+  padding: 0 8px;
+  margin-right: 6px;
+}
 .oxe-toolbar button.oxe-rtab {
   height: 30px;
   padding: 0 12px;

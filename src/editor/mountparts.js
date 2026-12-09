@@ -36,7 +36,7 @@ export function createParts(env, wb, i, sheet) {
       grid: state.grid,
       looks: () => state.looks,
       readOnly: () => state.readOnly,
-      changed: () => { showConditional(); options.onChange?.(); },
+      changed: (how) => { if (!how?.view) state.changes++; showConditional(); options.onChange?.(); },
       edited: (e) => { for (const f of [...state.onEdit]) f(e); },
       lookChanged,
       restyled,

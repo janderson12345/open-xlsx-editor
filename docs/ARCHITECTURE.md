@@ -250,7 +250,8 @@ insides:
 | `src/editor/datatoolboxes.js` | The data tools' boxes, as Excel lays them out. |
 | `src/editor/textimportbox.js` | The Text Import box: the wizard's steps in one box, with a preview and each column's data format. |
 | `src/editor/saveasbox.js` | The Save As box: file name, type (.xlsx, .xlsm, .csv with separator and encoding, .txt, .pdf), the active-sheet note. |
-| `src/editor/files.js` | Text Import into a new workbook or at the active cell, Save As to the host's onSave or a download, the page's locale set. |
+| `src/editor/files.js` | Text Import into a new workbook or at the active cell, Save As to the host's onSave or a download, Save to the host's onSaveFile, the page's locale set. |
+| `src/editor/savefile.js` | Save for a host's onSaveFile: the button before the ribbon's tabs and Ctrl+S. |
 | `src/editor/dvcircles.js` | Data > Data Validation > Circle Invalid Data. |
 | `src/editor/dvmarks.js` | A data validation list's dropdown button, beside the active cell's right edge as Excel draws it, and the rule's input message in a box under the cell. |
 | `src/editor/editor.css` | Theme variables (light, dark, host-overridable) and the grid's layout. Geometry through custom properties; no `!important`. |

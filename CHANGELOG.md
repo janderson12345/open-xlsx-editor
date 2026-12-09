@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Save for a host**: `onSaveFile(bytes, fileName)` gives an app that loaded the workbook from somewhere (a server,
+  a database, a jsreport asset) a Save to write it back there, apart from Save As (`onSave`), which stays a copy. A
+  Save button before the ribbon's tabs, where Excel's Quick Access Toolbar has it, and Ctrl+S (Cmd+S) call it; it may
+  return a promise, the workbook marked saved when it resolves and the message shown when it rejects; one save at a
+  time. `dirty`, `markSaved()` and `requestSave()` on the editor; `features: { save }` turns it on or off. Without
+  `onSaveFile` nothing changes: no button, and Ctrl+S is the browser's. Asked for by jsreport-open-editors, for both
+  editors alike.
 - **Charts drawn from defined names**: a series given by a defined name (`[0]!Sales`), an OFFSET and COUNTA that grows
   with its table as a report writer leaves it, is drawn from the cells the name stands for, as Excel draws it, not
   from the cache the file kept. jsreport's Excel dashboard example now draws its 16 projects, as Excel does, not the
