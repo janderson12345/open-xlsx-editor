@@ -8,6 +8,7 @@ import { parseRange } from './refs.js';
 import { emuToPx } from './units.js';
 import { fontOf, axisTitle, seriesLook, chartLookOf } from './chartlook.js';
 import { maxOf } from './listmath.js';
+import { formatCodeOf } from './styles.js';
 
 const C = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
 const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -32,9 +33,11 @@ const tidy = (x) => Number(x.toPrecision(15));
 /**
  * Excel's automatic value axis for the numbers drawn ({ min, max } of them): { min, max, major }. Zero is on the axis
  * when the numbers' spread is more than a sixth of the largest (of the smallest, all negative); else the axis starts
- * half the spread beyond them. The far end gets 5% of the spread more; both ends go out to whole major units.
+ * half the spread beyond them. The far end gets 5% of the spread more; both ends go out to whole major units: the
+ * axis's own major unit when it sets one (Excel's -$500,000 to $1,250,000 by its $250,000 over stacks of -$390,000
+ * to $970,000), else Excel's step.
  */
-export function autoScale(lo, hi) {
+export function autoScale(lo, hi, unit = null) {
   if (lo === 0 && hi === 0) return { min: 0, max: 1, major: 0.1 };
   let a;
   let b;
@@ -48,7 +51,7 @@ export function autoScale(lo, hi) {
     a = lo - 0.05 * (hi - lo);
     b = hi + 0.05 * (hi - lo);
   }
-  const major = stepFor(a, b);
+  const major = unit > 0 ? unit : stepFor(a, b);
   return { min: tidy(Math.floor(a / major + 1e-9) * major), max: tidy(Math.ceil(b / major - 1e-9) * major), major: tidy(major) };
 }
 
@@ -64,36 +67,58 @@ function cache(el, numeric) {
   return out;
 }
 
-/** A series part (tx, cat or val): its reference's cells read from the workbook when it can be, else its cache. */
-function data(wb, el, numeric) {
+/** A series part (tx, cat or val): its reference's cells read from the workbook when it can be, else its cache. The
+ *  reference can be a range (Sheet1!$B$2:$B$9) or a defined name (`[0]!Sales`, `Sales`), worked out as Excel works it
+ *  out when it draws the chart: a name of OFFSET and COUNTA grows with the table a report fills, whatever the cache
+ *  the template kept. The values' number format (`code`, for an axis linked to its source) is the first cell's. */
+function data(wb, el, numeric, si = 0) {
   if (!el) return { values: [], ref: null };
   const r = kid(el, 'numRef', C) || kid(el, 'strRef', C) || kid(el, 'multiLvlStrRef', C);
   const lit = kid(el, 'numLit', C) || kid(el, 'strLit', C);
   const f = r ? kid(r, 'f', C)?.textContent : null;
   const kept = cache(kid(r || lit, 'numCache', C) || kid(r || lit, 'strCache', C) || (lit && lit) || kid(r, 'multiLvlStrCache', C), numeric);
-  const m = f && /^(?:'((?:[^']|'')+)'|([^!]+))!(\$?[A-Z]+\$?\d+(?::\$?[A-Z]+\$?\d+)?)$/.exec(f);
-  const si = m ? wb.sheetIndexOf((m[1] ?? m[2]).replace(/''/g, "'")) : -1;
-  const area = m ? parseRange(m[3].replace(/\$/g, '')) : null;
-  if (si < 0 || !area) return { values: kept, ref: f };
-  const sheet = wb.sheet(si);
+  const cached = kid(kid(r || lit, 'numCache', C) || lit, 'formatCode', C)?.textContent || null;
+  const area = f ? sourceArea(wb, f, si) : null;
+  if (!area) return { values: kept, ref: f, code: cached };
+  const sheet = wb.sheet(area.si);
   const out = [];
+  let code = null;
   for (let r = area.r0; r <= area.r1; r++) {
     for (let c = area.c0; c <= area.c1; c++) {
-      const v = sheet.cells.get(r)?.get(c)?.v ?? null;
+      const cell = sheet.cells.get(r)?.get(c);
+      const v = cell?.v ?? null;
+      if (code == null && typeof v === 'number') code = formatCodeOf(wb.styles, cell.s || 0);
       out.push(numeric ? (typeof v === 'number' ? v : null) : v == null ? null : String(v));
     }
   }
-  return { values: out, ref: f, code: kid(kid(r, 'numCache', C), 'formatCode', C)?.textContent || null };
+  return { values: out, ref: f, code: code ?? cached };
+}
+
+/** The cells a series' formula stands for in this workbook: { si, r0, c0, r1, c1 }, or null (another workbook's, or
+ *  a name that isn't a range). */
+function sourceArea(wb, f, si) {
+  const m = /^(?:'((?:[^']|'')+)'|([^!]+))!(\$?[A-Z]+\$?\d+(?::\$?[A-Z]+\$?\d+)?)$/.exec(f);
+  if (m) {
+    const s = wb.sheetIndexOf((m[1] ?? m[2]).replace(/''/g, "'"));
+    const area = parseRange(m[3].replace(/\$/g, ''));
+    return s >= 0 && area ? { si: s, ...area } : null;
+  }
+  // (A defined name, which Excel writes as [0]!Name: [0] is this workbook. The name's formula worked out, as an OFFSET
+  // of COUNTAs that a report's rows lengthen. A sheet's own name is looked for from the chart's sheet first.)
+  if (!wb.calc || !/^(?:\[0\]!)?(?:'(?:[^']|'')+'!|[^'![]+!)?[A-Za-z_\\][A-Za-z0-9_.\\]*$/.test(f)) return null;
+  const a = wb.calc.areaOf(si, f.replace(/^\[0\]!/, ''));
+  // (Not a whole column's million rows: a chart of so many points isn't drawn from the cells.)
+  return a && a.size <= 100000 ? { si: a.si, r0: a.r0, c0: a.c0, r1: a.r1, c1: a.c1 } : null;
 }
 
 /** The text of a title, or null when the chart has none (its own rich text, the cell it points to). */
-function titleText(wb, chart, series, kind) {
+function titleText(wb, chart, series, kind, si) {
   const t = kid(chart, 'title', C);
   if (!t) return null;
   const rich = kid(kid(t, 'tx', C), 'rich', C);
   if (rich) return [...rich.getElementsByTagNameNS(A, 't')].map((x) => x.textContent).join('');
   const ref = kid(kid(t, 'tx', C), 'strRef', C);
-  if (ref) return data(wb, kid(t, 'tx', C), false).values.join('');
+  if (ref) return data(wb, kid(t, 'tx', C), false, si).values.join('');
   // (A title with no text of its own: the series' name when there is one series, or for a pie, which draws only its
   // first; else Excel's 'Chart Title'. Excel's reading of charts written here: test/chartnew-readback-excel.json.)
   return series.length === 1 || (kind === 'pie' && series.length) ? series[0].name : 'Chart Title';
@@ -129,7 +154,7 @@ function axisSettings(ax) {
 /** One chart part: { kind, dir, grouping, title, legend, series, groups, axis, axis2, cats, look } (kind null for a
  *  kind not drawn yet). A combo chart's series each say their group's kind and whether they are on the secondary axes
  *  (the first group's axes are the primary ones). */
-function readChart(wb, doc) {
+function readChart(wb, doc, si = 0) {
   const space = doc.documentElement;
   const chart = kid(space, 'chart', C);
   const plot = kid(chart, 'plotArea', C);
@@ -143,13 +168,13 @@ function readChart(wb, doc) {
   let n = 0;
   const series = groupEls.flatMap((g, gi) => kids(g, 'ser', C).map((s) => {
     const i = n++;
-    const name = data(wb, kid(s, 'tx', C), false).values[0] ?? kid(kid(s, 'tx', C), 'v', C)?.textContent ?? `Series${i + 1}`;
+    const name = data(wb, kid(s, 'tx', C), false, si).values[0] ?? kid(kid(s, 'tx', C), 'v', C)?.textContent ?? `Series${i + 1}`;
     // (A scatter chart's series have x and y values: xs numbers, or 1, 2, 3... when they are text, as Excel plots them.)
-    const values = data(wb, kid(s, 'val', C) || kid(s, 'yVal', C), true);
+    const values = data(wb, kid(s, 'val', C) || kid(s, 'yVal', C), true, si);
     const xVal = kid(s, 'xVal', C);
-    const xs = xVal ? data(wb, xVal, true).values.map((x, k) => (typeof x === 'number' ? x : k + 1)) : null;
+    const xs = xVal ? data(wb, xVal, true, si).values.map((x, k) => (typeof x === 'number' ? x : k + 1)) : null;
     const line = kid(kid(s, 'spPr', C), 'ln', A);
-    return { name, values: values.values, code: values.code, cats: data(wb, kid(s, 'cat', C) || xVal, false).values, xs, color: colorOf(kid(s, 'spPr', C)), index: Number(val(s, 'idx') ?? i),
+    return { name, values: values.values, code: values.code, cats: data(wb, kid(s, 'cat', C) || xVal, false, si).values, xs, color: colorOf(kid(s, 'spPr', C)), index: Number(val(s, 'idx') ?? i),
       order: Number(val(s, 'order') ?? i), marker: val(kid(s, 'marker', C), 'symbol'), line: !kid(line, 'noFill', A), smooth: val(s, 'smooth') === '1',
       type: groups[gi].kind, group: gi, secondary: groups[gi].secondary, look: seriesLook(s) };
   })).sort((a, b) => a.order - b.order);
@@ -173,7 +198,7 @@ function readChart(wb, doc) {
     gapWidth: groups[0].gapWidth,
     overlap: groups[0].overlap,
     holeSize: Number(val(group, 'holeSize') ?? 50),
-    title: val(chart, 'autoTitleDeleted') === '1' ? null : titleText(wb, chart, series, kind),
+    title: val(chart, 'autoTitleDeleted') === '1' ? null : titleText(wb, chart, series, kind, si),
     ownTitle: !!kid(kid(chart, 'title', C), 'tx', C),
     // (Data labels showing values: the chart's own setting, or any series'.)
     labels: groupEls.flatMap((g) => [kid(g, 'dLbls', C), ...kids(g, 'ser', C).map((s) => kid(s, 'dLbls', C))]).some((d) => val(d, 'showVal') === '1'),
@@ -184,11 +209,24 @@ function readChart(wb, doc) {
     axis: axisSettings(valAx),
     axis2: valAx2 ? axisSettings(valAx2) : null,
     catHidden: val(catAx, 'delete') === '1',
+    // (Categories in reverse order, maxMin: a bar chart's first at the top, its value axis above, as Excel draws it.)
+    catReversed: val(kid(catAx, 'scaling', C), 'orientation') === 'maxMin',
+    // (The category labels' own turn in degrees, or null for Excel's automatic one: no rot, or its -60000000.)
+    catRotation: labelRotation(catAx),
     catTitle: axisTitle(catAx),
     catFont: fontOf(catAx),
     xGridlines: !!kid(xAx, 'majorGridlines', C),
     look: chartLookOf(space, chart, plot, groupEls),
   };
+}
+
+/** An axis's labels turned by its text properties (bodyPr rot, 60000ths of a degree), or null when Excel turns them
+ *  itself as they need. */
+function labelRotation(ax) {
+  const rot = attr(kid(kid(ax, 'txPr', C), 'bodyPr', A), 'rot', null);
+  if (rot == null || rot === '-60000000') return null;
+  const deg = Number(rot) / 60000;
+  return Number.isFinite(deg) && Math.abs(deg) <= 90 ? deg : null;
 }
 
 /** A two-cell anchor's corner: { r, c, dx, dy } (dx and dy in pixels into the cell). */
@@ -211,7 +249,7 @@ export function readCharts(wb, i) {
       const chartDoc = target && wb.pkg.xml(target);
       if (!chartDoc) continue;
       const name = attr(kid(kid(frame, 'nvGraphicFramePr', XDR), 'cNvPr', XDR), 'name', null) || 'Chart';
-      out.push({ from: corner(kid(anchor, 'from', XDR)), to: corner(kid(anchor, 'to', XDR)), name, ...readChart(wb, chartDoc) });
+      out.push({ from: corner(kid(anchor, 'from', XDR)), to: corner(kid(anchor, 'to', XDR)), name, ...readChart(wb, chartDoc, i) });
     }
   }
   return out;
@@ -244,7 +282,7 @@ export function valueAxis(chart, secondary = false) {
     }
   });
   if (lo === Infinity) { lo = 0; hi = 0; }
-  const auto = percent && groups.filter((g) => !!g.secondary === secondary).length === 1 ? { min: 0, max: 1, major: 0.1 } : autoScale(lo, hi);
+  const auto = percent && groups.filter((g) => !!g.secondary === secondary).length === 1 ? { min: 0, max: 1, major: 0.1 } : autoScale(lo, hi, own?.major);
   const min = own?.min ?? auto.min;
   const max = own?.max ?? auto.max;
   const major = own?.major ?? (own?.min != null || own?.max != null ? stepFor(min, max) : auto.major);

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Charts drawn from defined names**: a series given by a defined name (`[0]!Sales`), an OFFSET and COUNTA that grows
+  with its table as a report writer leaves it, is drawn from the cells the name stands for, as Excel draws it, not
+  from the cache the file kept. jsreport's Excel dashboard example now draws its 16 projects, as Excel does, not the
+  template's 14 old ones.
+- **Formulas written with = in front** (`<f>=SUM(G4:G19)</f>`, as jsreport's html-to-xlsx writes its totals) are read
+  as Excel reads them and worked out; they had been left without a value.
+- **Chart axes**: a value axis linked to its source shows the first cell's number format (dates as dd/mm/yyyy,
+  \$#,##0), was General; categories in reverse order run top to bottom with the value axis above, as Excel draws a
+  Gantt chart; an axis's own major unit with automatic ends goes out to whole units of it (-$500,000 to $1,250,000
+  by $250,000, as Excel's); crowded category labels are turned 45 degrees; series are kept inside the plot area.
+
 ## 0.9.3
 
 - **Save As can be turned off**: `features: { saveAs: false }` (or `setFeatures()`) stops F12 opening the Save As

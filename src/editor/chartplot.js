@@ -15,6 +15,8 @@ import { el, paint, seriesColour, fontFor, textAttrs, widthOf, LINE } from './ch
 import { maxOf, minOf } from '../ooxml/listmath.js';
 
 const PX = 4 / 3;
+/** Charts drawn so far, for their plot areas' clip paths' ids. */
+let clips = 0;
 const ticksOf = (axis) => { const out = []; for (let v = axis.min, k = 0; v <= axis.max + axis.major * 1e-9 && k < 200; k++, v = axis.min + k * axis.major) out.push(Number(v.toPrecision(15))); return out; };
 const bandOf = (f) => (f ? 2.12 * f.size : 0);
 
@@ -54,11 +56,24 @@ export function drawAxes(svg, chart, theme, { top, right, bottom, width, date190
   const valueW = chart.axis.hidden ? 0 : Math.max(maxOf(ticks.map((t) => widthOf(label(t), vFont.size, vFont.bold))), 0);
   const catW = chart.catHidden ? 0 : Math.max(maxOf(cats.map((c) => widthOf(c ?? '', cFont.size, cFont.bold))), 0);
   const v2W = two && !two.hidden ? Math.max(maxOf(ticks2.map((t) => widthOf(label2(t), v2Font.size, v2Font.bold))), 0) : 0;
-  const left = 12 + bandOf(vF) + (horizontal ? catW + 8 : valueW + 8);
-  const rightEdge = right - (two && !two.hidden ? v2W + 5 : 0) - bandOf(v2F);
-  const below = horizontal ? (chart.axis.hidden ? 0 : 8 + vFont.size) : (chart.catHidden ? 0 : 10 + cFont.size);
+  // (Categories in reverse order: the value axis goes where the first category is, as Excel draws it: a bar chart's
+  // labels above the plot, a column chart's to its right.)
+  const reversed = !scatter && !!chart.catReversed;
+  const valueTop = horizontal && reversed && !chart.axis.hidden;
+  const valueRight = !horizontal && reversed && !chart.axis.hidden;
+  const left = 12 + bandOf(vF) + (horizontal ? catW + 8 : valueRight ? 0 : valueW + 8);
+  const rightEdge = right - (two && !two.hidden ? v2W + 5 : 0) - (valueRight ? valueW + 8 : 0) - bandOf(v2F);
+  // (Category labels turned 45 degrees where they are a fifth wider than their band, or by the axis's own turn when it
+  // has one. Excel's own choice isn't in its object model; seen in its exports: 16 names in 31px bands turned, the same
+  // names in 40px bands left flat, nearly touching.)
+  const bandW = Math.max(10, rightEdge - left) / n;
+  const turn = horizontal || scatter || chart.catHidden ? 0 : chart.catRotation ?? (catW > 1.2 * bandW ? -45 : 0);
+  const rad = (Math.abs(turn) * Math.PI) / 180;
+  const catDrop = turn ? catW * Math.sin(rad) + cFont.size * Math.cos(rad) : cFont.size;
+  const below = horizontal ? (chart.axis.hidden || valueTop ? 0 : 8 + vFont.size) : (chart.catHidden ? 0 : 10 + catDrop);
+  const above = valueTop ? 8 + vFont.size : 0;
   const plotBottom = bottom - bandOf(hF) - below;
-  const plot = { x: left, y: top + 6, w: Math.max(10, rightEdge - left), h: Math.max(10, plotBottom - top - 6) };
+  const plot = { x: left, y: top + 6 + above, w: Math.max(10, rightEdge - left), h: Math.max(10, plotBottom - top - 6 - above) };
   const scale = (a) => (v) => (horizontal ? plot.x + ((v - a.min) / (a.max - a.min)) * plot.w : plot.y + plot.h - ((v - a.min) / (a.max - a.min)) * plot.h);
   const toV = scale(axis);
   const toV2 = axis2 ? scale(axis2) : toV;
@@ -70,7 +85,10 @@ export function drawAxes(svg, chart, theme, { top, right, bottom, width, date190
   for (const t of ticks) {
     const p = toV(t);
     if (chart.axis.gridlines) svg.append(horizontal ? el('line', { x1: p, x2: p, y1: plot.y, y2: plot.y + plot.h, stroke: LINE }) : el('line', { x1: plot.x, x2: plot.x + plot.w, y1: p, y2: p, stroke: LINE }));
-    if (!chart.axis.hidden) svg.append(horizontal ? el('text', { x: p, y: plot.y + plot.h + 4 + vFont.size, 'text-anchor': 'middle', ...vText }, label(t)) : el('text', { x: plot.x - 6, y: p + vFont.size / 3, 'text-anchor': 'end', ...vText }, label(t)));
+    if (chart.axis.hidden) continue;
+    if (horizontal) svg.append(el('text', { x: p, y: valueTop ? plot.y - 5 : plot.y + plot.h + 4 + vFont.size, 'text-anchor': 'middle', ...vText }, label(t)));
+    else if (valueRight) svg.append(el('text', { x: plot.x + plot.w + 6, y: p + vFont.size / 3, ...vText }, label(t)));
+    else svg.append(el('text', { x: plot.x - 6, y: p + vFont.size / 3, 'text-anchor': 'end', ...vText }, label(t)));
   }
   if (two && !two.hidden) for (const t of ticks2) svg.append(el('text', { x: plot.x + plot.w + 11.2, y: toV2(t) + v2Font.size / 3, ...textAttrs(v2Font) }, label2(t)));
   // The axes' titles.
@@ -93,25 +111,40 @@ export function drawAxes(svg, chart, theme, { top, right, bottom, width, date190
   const band = (horizontal ? plot.h : plot.w) / n;
   const zero = toV(Math.min(Math.max(0, axis.min), axis.max));
   svg.append(horizontal ? el('line', { x1: zero, x2: zero, y1: plot.y, y2: plot.y + plot.h, stroke: LINE }) : el('line', { x1: plot.x, x2: plot.x + plot.w, y1: zero, y2: zero, stroke: LINE }));
+  // (Where category i is drawn: from the first, or from the last when they are in reverse order.)
+  const at = (i) => (reversed ? n - 1 - i : i);
   if (!chart.catHidden) {
     cats.forEach((c, i) => {
-      // (A bar chart's first category is at the bottom, as Excel draws it.)
-      const mid = horizontal ? plot.y + plot.h - (i + 0.5) * band : plot.x + (i + 0.5) * band;
-      svg.append(horizontal ? el('text', { x: plot.x - 6, y: mid + cFont.size / 3, 'text-anchor': 'end', ...cText }, c ?? '') : el('text', { x: mid, y: plot.y + plot.h + 5 + cFont.size, 'text-anchor': 'middle', ...cText }, c ?? ''));
+      // (A bar chart's first category is at the bottom, as Excel draws it; reversed, at the top.)
+      const mid = horizontal ? plot.y + plot.h - (at(i) + 0.5) * band : plot.x + (at(i) + 0.5) * band;
+      if (horizontal) svg.append(el('text', { x: plot.x - 6, y: mid + cFont.size / 3, 'text-anchor': 'end', ...cText }, c ?? ''));
+      else if (!turn) svg.append(el('text', { x: mid, y: plot.y + plot.h + 5 + cFont.size, 'text-anchor': 'middle', ...cText }, c ?? ''));
+      else {
+        // (Turned: the label ends at its category, reading up towards it.)
+        const x = mid + cFont.size / 3;
+        const y = plot.y + plot.h + 5 + cFont.size / 2;
+        svg.append(el('text', { x, y, 'text-anchor': turn < 0 ? 'end' : 'start', transform: `rotate(${turn} ${x} ${y})`, ...cText }, c ?? ''));
+      }
     });
   }
-  // Each group in the order the part has them (Excel's: areas, columns, lines; the secondary axis's after).
+  // Each group in the order the part has them (Excel's: areas, columns, lines; the secondary axis's after), kept to
+  // the plot area as Excel keeps them: a bar from before an axis's own minimum starts at its edge.
+  const clip = `oxe-chart-plot-${++clips}`;
+  const clipPath = el('clipPath', { id: clip });
+  clipPath.append(el('rect', { x: plot.x, y: plot.y, width: plot.w, height: plot.h }));
+  const drawn = el('g', { 'clip-path': `url(#${clip})` });
+  svg.append(clipPath, drawn);
   const groups = chart.groups || [{ kind: chart.kind, grouping: chart.grouping, gapWidth: chart.gapWidth, overlap: chart.overlap }];
   const labels = fontFor(chart, chart.look?.fonts?.labels, 'labels', theme);
   groups.forEach((g, gi) => {
     const list = chart.series.filter((s) => (s.group ?? 0) === gi);
-    const ctx = { plot, band, toV: g.secondary ? toV2 : toV, theme, horizontal, n, group: g, list, labels };
-    if (g.kind === 'bar') drawBars(svg, chart, ctx);
-    else drawLines(svg, chart, ctx);
+    const ctx = { plot, band, toV: g.secondary ? toV2 : toV, theme, horizontal, n, group: g, list, labels, at };
+    if (g.kind === 'bar') drawBars(drawn, chart, ctx);
+    else drawLines(drawn, chart, ctx);
   });
 }
 
-function drawBars(svg, chart, { plot, band, toV, theme, horizontal, n, group, list, labels }) {
+function drawBars(svg, chart, { plot, band, toV, theme, horizontal, n, group, list, labels, at }) {
   const stacked = group.grouping === 'stacked' || group.grouping === 'percentStacked';
   const k = stacked ? 1 : list.length;
   const overlap = stacked ? 100 : group.overlap;
@@ -132,7 +165,7 @@ function drawBars(svg, chart, { plot, band, toV, theme, horizontal, n, group, li
       let b;
       if (stacked) { const base = v >= 0 ? up[i] : down[i]; a = base; b = base + v; if (v >= 0) up[i] = b; else down[i] = b; }
       else { a = 0; b = v; }
-      const groupStart = (horizontal ? n - 1 - i : i) * band + (band - w * (k - ((k - 1) * overlap) / 100)) / 2;
+      const groupStart = (horizontal ? n - 1 - at(i) : at(i)) * band + (band - w * (k - ((k - 1) * overlap) / 100)) / 2;
       const offset = stacked ? 0 : si * w * (1 - overlap / 100);
       const p1 = toV(a);
       const p2 = toV(b);
@@ -153,7 +186,7 @@ function drawBars(svg, chart, { plot, band, toV, theme, horizontal, n, group, li
   });
 }
 
-function drawLines(svg, chart, { plot, band, toV, theme, n, group, list, labels }) {
+function drawLines(svg, chart, { plot, band, toV, theme, n, group, list, labels, at }) {
   const stacked = group.grouping === 'stacked' || group.grouping === 'percentStacked';
   const sums = new Array(n).fill(0);
   const totals = new Array(n).fill(0).map((_, i) => list.reduce((s, x) => s + (typeof x.values[i] === 'number' ? x.values[i] : 0), 0) || 1);
@@ -165,7 +198,7 @@ function drawLines(svg, chart, { plot, band, toV, theme, n, group, list, labels 
       if (typeof v !== 'number') { pts.push(null); continue; }
       if (group.grouping === 'percentStacked') v /= totals[i];
       if (stacked) { sums[i] += v; v = sums[i]; }
-      pts.push([plot.x + (i + 0.5) * band, toV(v), i]);
+      pts.push([plot.x + (at(i) + 0.5) * band, toV(v), i]);
     }
     const runs = [];
     let run = [];

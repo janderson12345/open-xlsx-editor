@@ -134,7 +134,12 @@ corner cells and the offsets into them), its kind (column, bar, line, area, pie,
 100% stacked), its title (its own text, a cell, or, with none, the series' name when there is one series), its legend's
 place, its own formatting (fills, lines, fonts, axis titles: `src/ooxml/chartlook.js`), its chart groups and
 secondary axis, and its series: names, categories and values read from the cells they point to in this workbook, else from the
-file's cache. `test/fixtures/charts.xlsx` is written as Excel writes chart parts; opened in Excel over COM, it reads
+file's cache. A series given by a defined name (`[0]!Sales`, as Excel writes one) is read from the cells the name
+stands for, worked out as Excel works it out on opening: a name of OFFSET and COUNTA follows the rows a report wrote
+into its table, whatever the cache its template kept (jsreport's Excel dashboard example: 16 projects drawn, as in
+Excel, where the cache had 14). A name that isn't a range, or is another workbook's, keeps the cache. An axis whose
+number format is linked to its source shows the first cell's format (the Gantt chart's dd/mm/yyyy, the budget's
+\$#,##0, as Excel showed them). `test/fixtures/charts.xlsx` is written as Excel writes chart parts; opened in Excel over COM, it reads
 four charts of the kinds, series and titles the editor reads, at the same places.
 
 ## Excel's automatic value axis
@@ -150,6 +155,7 @@ giving `test/axes-excel.json`). `npm test` (`test/charts.test.js`) scales each a
 | The far end gets 5% of the spread more (mixed signs: both ends). | 1 to 5: to 6. -5 to 5: -6 to 6. |
 | The major unit is the smallest of 1, 2 and 5 times a power of ten that takes both ends out to whole units in no more than ten. | 1 to 21: 2 would make 12, so 5 (0 to 25). 1 to 19: 2 (0 to 20). |
 | One number, or all alike: from 0. All zero: 0 to 1 by 0.1. | 42: 0 to 45 by 5. 7, 7, 7: 0 to 8. |
+| An axis's own major unit with automatic ends: the ends go out to whole units of it. | Stacks of -$390,000 to $970,000 by its own $250,000: -$500,000 to $1,250,000, Excel's. |
 | Column, bar and line charts scale alike. Stacked charts scale the stacks' sums, 100% stacked run 0% to 100%. | Stacked bars of three regions: 0 to 450 by 50, as Excel's. |
 
 ## How they look
@@ -157,7 +163,12 @@ giving `test/axes-excel.json`). `npm test` (`test/charts.test.js`) scales each a
 In the chart's own fills, lines and fonts where its part sets them, else in the look of Excel's default chart style: a white area with a light grey border, the title in grey 14pt, grey 9pt
 axis labels in the series' number format, light grey gridlines, the series in the theme's accent colours (a series'
 own colour when it has one), bars spaced by the chart's gap width and overlap, pie slices clockwise from the top, a
-bar chart's first category at the bottom. The pictures are hidden from screen readers; each chart is given to them as a
+bar chart's first category at the bottom. Categories in reverse order (`orientation` maxMin) run the other way, the
+value axis's labels where the first category is (a bar chart's above the plot, as Excel drew the dashboard's Gantt
+chart). The series are kept to the plot area: a bar starting before the axis's own minimum starts at its edge, one
+wholly past its maximum isn't drawn. Category labels a fifth wider than their band are turned 45 degrees, or by the
+axis's own turn (`bodyPr rot`); Excel's own choice isn't in its object model, and from its exports this is an
+estimate (16 names in 31px bands turned, the same names in 40px bands left flat). The pictures are hidden from screen readers; each chart is given to them as a
 figure after the sheet, its kind and title as the caption and its data as a table.
 
 ## Not yet

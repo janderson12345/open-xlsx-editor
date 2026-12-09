@@ -4,7 +4,7 @@ import { filledRows } from '../ooxml/sheetcells.js';
 import { parseFormula } from './parse.js';
 import { evaluate, result, pick, dynamicResult } from './evaluate.js';
 import { place, release, spillOf, touched } from './spill.js';
-import { Unsupported, E, cellValue } from './values.js';
+import { Unsupported, E, cellValue, Area } from './values.js';
 import { FUNCTIONS } from './functions.js';
 import { readTables, tableArea } from '../ooxml/tables.js';
 import { runWithCircles } from './iterate.js';
@@ -277,6 +277,19 @@ export class Calc {
   formulaAt(si, r, c, text, array = false) {
     try {
       return result(parseFormula(text), this.context({ si, r, c }), array);
+    } catch (err) {
+      if (err instanceof Unsupported || err instanceof SyntaxError || /formula/i.test(String(err?.message))) return null;
+      throw err;
+    }
+  }
+
+  /** A formula (as the file has it, without "=") worked out from sheet si as a reference: the range it stands for, an
+   *  Area, or null when it gives something else or can't be worked out here. A chart's series given by a defined name
+   *  of OFFSET and COUNTA, as a report fills its table with more rows (charts.js). */
+  areaOf(si, text) {
+    try {
+      const v = evaluate(parseFormula(text), this.context({ si, r: 0, c: 0 }), 'array');
+      return v instanceof Area ? v : null;
     } catch (err) {
       if (err instanceof Unsupported || err instanceof SyntaxError || /formula/i.test(String(err?.message))) return null;
       throw err;
