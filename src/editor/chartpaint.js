@@ -56,3 +56,14 @@ export function fontFor(chart, own, role, theme) {
 export const textAttrs = (f) => ({ 'font-family': f.family, 'font-size': Number(f.size.toFixed(2)), 'font-weight': f.bold ? 'bold' : null, fill: f.color });
 /** Text width, roughly, for laying out labels (digits are about half the font size wide). */
 export const widthOf = (s, size, bold = false) => String(s).length * size * (bold ? 0.56 : 0.52);
+let canvas = null;
+/** Text width as the browser will draw it in font `f` (fontFor's), for a legend, whose entries sit end to end: the
+ *  rough width ran capitals past the next entry's key ("PROJECTED" 3.7px over ACTUAL's square in a dashboard).
+ *  Rough, without a canvas. */
+export function measuredWidth(s, f) {
+  // (Without a page, or with a stand-in document as the Node tests draw charts in, no canvas: the rough width.)
+  if (!canvas && typeof document?.createElement === 'function') canvas = document.createElement('canvas').getContext?.('2d') || null;
+  if (!canvas) return widthOf(s, f.size, f.bold);
+  canvas.font = `${f.bold ? 'bold ' : ''}${f.size}px ${f.family}`;
+  return canvas.measureText(String(s)).width;
+}

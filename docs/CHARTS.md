@@ -125,6 +125,7 @@ How they are drawn, against Excel's PDF of the same charts (`test/chartdraw-exce
 | The secondary axis's labels start 11.2px right of the plot, which gives up their width and 5px; scaled over its own series. | Cost (45 to 90) on it: 0 to 100 by 10; the primary 0 to 160 by 20. |
 | Each chart group's columns are clustered on their own: a secondary group's columns drawn over the primary's, at the same places. | One column a category in each group, 34.6px wide in a 440px plot. |
 | A line is 2.25pt (3px); a line series' legend key a short line. | |
+| A legend's entries end to end, each the width of its key and its text as drawn (measured in the font, not guessed from the letter count). | A dashboard's PROJECTED, ACTUAL, REMAINDER spaced as in Excel's picture of it; the rough width had run PROJECTED 3.7px over ACTUAL's square. |
 | A chart's own fills, lines and fonts drawn as it has them; theme colours with `lumMod` and `lumOff` in Windows' integer HLS. | 65% and 35% of black #595959, 15% and 85% #D9D9D9, as Excel prints them. |
 
 ## What is read

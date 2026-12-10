@@ -3,7 +3,7 @@
 // legend under or beside the plot, series in the theme's accent colours. Column, bar (clustered, stacked, 100%), line,
 // area, pie, doughnut and scatter, and combo charts of columns, lines and areas with a secondary axis; the axes and
 // plot are chartplot.js's. Pictures only: what a screen reader hears is chartFigure's table.
-import { el, paint, seriesColour, accent, fontFor, textAttrs, widthOf, SVG, LINE } from './chartpaint.js';
+import { el, paint, seriesColour, accent, fontFor, textAttrs, measuredWidth, SVG, LINE } from './chartpaint.js';
 import { drawAxes } from './chartplot.js';
 import { maxOf } from '../ooxml/listmath.js';
 
@@ -32,7 +32,7 @@ export function chartSvg(chart, { width, height, theme, date1904 = false }) {
   let bottom = height - 10;
   if (chart.legend && entries.length) {
     if (chart.legend === 'b' || chart.legend === 't') {
-      const widths = entries.map((e) => 3 + keyW(e) + widthOf(e.name, lf.size, lf.bold) + 12);
+      const widths = entries.map((e) => 3 + keyW(e) + measuredWidth(e.name, lf) + 12);
       let x = (width - widths.reduce((p, q) => p + q, 0)) / 2;
       const y = height - 14;
       entries.forEach((e, i) => {
@@ -42,7 +42,7 @@ export function chartSvg(chart, { width, height, theme, date1904 = false }) {
       });
       bottom = height - 30;
     } else {
-      const w = maxOf(entries.map((e) => widthOf(e.name, lf.size, lf.bold) + keyW(e))) + 11;
+      const w = maxOf(entries.map((e) => measuredWidth(e.name, lf) + keyW(e))) + 11;
       const x0 = width - w - 6;
       let y = (top + height) / 2 - (entries.length * 18) / 2 + 12;
       for (const e of entries) {

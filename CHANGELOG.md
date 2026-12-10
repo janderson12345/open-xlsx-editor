@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Chart legends**: a legend's entries are spaced by their text's width as drawn, so a name in capitals no longer
+  runs over the next entry's colour square (PROJECTED over ACTUAL in jsreport's dashboard, OPEN ISSUES over
+  REVISIONS); they sit as in Excel's picture of the chart.
+
 ## 0.9.4
 
 - **Save for a host**: `onSaveFile(bytes, fileName)` gives an app that loaded the workbook from somewhere (a server,

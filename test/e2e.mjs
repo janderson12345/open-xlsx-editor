@@ -151,6 +151,22 @@ await page.evaluate(() => window.oxe.enter('B7', '500'));
 const topLabel = await page.evaluate(() => Math.max(...[...document.querySelector('.oxe-chart svg').querySelectorAll('text')].map((t) => Number(t.textContent)).filter(Number.isFinite)));
 check(await page.locator('.oxe-chart').count() === 4 && figs.join('|') === 'Column chart: Sales by month|Line chart: Chart 2|Pie chart: North|Bar chart: Sales, stacked' && topLabel === 600,
   'charts: four drawn, each a figure for a screen reader; B7 typed 500: the first one\'s axis to 600', `${figs.join('|')} ${topLabel}`);
+// A legend's entries end to end, each text ending before the next key: capitals measured as drawn, not by a rough
+// width that ran "PROJECTED" 3.7px over ACTUAL's square in a dashboard's legend.
+await page.evaluate(() => { window.oxe.enter('B1', 'WWWWWWWWWW'); window.oxe.enter('C1', 'ACTUAL'); });
+await page.waitForTimeout(200);
+const legend = await page.evaluate(() => {
+  const svg = document.querySelector('.oxe-chart svg');
+  const kids = [...svg.children];
+  const out = [];
+  kids.forEach((k, i) => {
+    const t = kids[i + 1];
+    if (k.tagName === 'rect' && k.getAttribute('width') === '7' && t?.tagName === 'text') out.push({ name: t.textContent, key: k.getBBox().x, end: t.getBBox().x + t.getBBox().width });
+  });
+  return out;
+});
+check(legend.map((e) => e.name).join('|') === 'WWWWWWWWWW|ACTUAL' && legend[0].end < legend[1].key - 2,
+  'chart legend: capitals (WWWWWWWWWW) end before ACTUAL\'s key', JSON.stringify(legend));
 
 // The ribbon's layout: setRibbon() switches it; mounted with ribbon: 'simple' (the demo's ?ribbon=simple), it starts
 // one-line though the user last chose the classic one in this browser.
