@@ -28,6 +28,12 @@ function labeller(chart, own, secondary, date1904) {
   return (v) => (percent ? `${Math.round(v * 100)}%` : cellText({ t: 'n', v }, Infinity, code, date1904).trim());
 }
 
+/** The value the category axis crosses the value axis `a` at (the chart's catCross), kept within its scale. */
+function crossing(c, a) {
+  const v = c === 'min' ? a.min : c === 'max' ? a.max : typeof c === 'number' ? c : 0;
+  return Math.min(Math.max(v, a.min), a.max);
+}
+
 export function drawAxes(svg, chart, theme, { top, right, bottom, width, date1904 }) {
   const horizontal = chart.kind === 'bar' && chart.dir === 'bar';
   const scatter = chart.kind === 'scatter';
@@ -56,22 +62,34 @@ export function drawAxes(svg, chart, theme, { top, right, bottom, width, date190
   const valueW = chart.axis.hidden ? 0 : Math.max(maxOf(ticks.map((t) => widthOf(label(t), vFont.size, vFont.bold))), 0);
   const catW = chart.catHidden ? 0 : Math.max(maxOf(cats.map((c) => widthOf(c ?? '', cFont.size, cFont.bold))), 0);
   const v2W = two && !two.hidden ? Math.max(maxOf(ticks2.map((t) => widthOf(label2(t), v2Font.size, v2Font.bold))), 0) : 0;
+  // (Where the category axis crosses the value axis, its line drawn there and clustered columns growing from it: 0, or
+  // the end of the scale nearest it, unless the file gives the minimum, the maximum or a value.)
+  const cross = scatter ? 0 : crossing(chart.catCross, axis);
+  // (Where the category labels go, as Excel's PDF puts them: next to the axis line, inside the plot when the line is
+  // inside it, with no room kept for them outside (-40 and -60 among 120 and 140: the plot 16.2px taller); at the
+  // plot's low edge when the line is there or the file says Low; above the plot (a bar chart's: right of it) for High.)
+  const catAt = scatter ? 'low' : chart.catLabels === 'high' ? 'high' : chart.catLabels === 'low' || cross <= axis.min ? 'low' : 'line';
+  const catRoom = (where) => (catAt === where && !chart.catHidden ? catW + 8 : 0);
+  // (A bar chart with its labels inside: the plot starts where the first value label, centred on it, fits.)
+  const vHalf = horizontal && !chart.axis.hidden && ticks.length ? widthOf(label(ticks[0]), vFont.size, vFont.bold) / 2 : 0;
   // (Categories in reverse order: the value axis goes where the first category is, as Excel draws it: a bar chart's
   // labels above the plot, a column chart's to its right.)
   const reversed = !scatter && !!chart.catReversed;
   const valueTop = horizontal && reversed && !chart.axis.hidden;
   const valueRight = !horizontal && reversed && !chart.axis.hidden;
-  const left = 12 + bandOf(vF) + (horizontal ? catW + 8 : valueRight ? 0 : valueW + 8);
-  const rightEdge = right - (two && !two.hidden ? v2W + 5 : 0) - (valueRight ? valueW + 8 : 0) - bandOf(v2F);
+  const left = 12 + bandOf(vF) + (horizontal ? (catAt === 'low' ? catRoom('low') || 8 : vHalf) : valueRight ? 0 : valueW + 8);
+  const rightEdge = right - (two && !two.hidden ? v2W + 5 : 0) - (valueRight ? valueW + 8 : 0) - bandOf(v2F) - (horizontal ? catRoom('high') : 0);
   // (Category labels turned 45 degrees where they are a fifth wider than their band, or by the axis's own turn when it
   // has one. Excel's own choice isn't in its object model; seen in its exports: 16 names in 31px bands turned, the same
   // names in 40px bands left flat, nearly touching.)
   const bandW = Math.max(10, rightEdge - left) / n;
-  const turn = horizontal || scatter || chart.catHidden ? 0 : chart.catRotation ?? (catW > 1.2 * bandW ? -45 : 0);
+  const turn = horizontal || scatter || chart.catHidden || catAt === 'high' ? 0 : chart.catRotation ?? (catW > 1.2 * bandW ? -45 : 0);
   const rad = (Math.abs(turn) * Math.PI) / 180;
   const catDrop = turn ? catW * Math.sin(rad) + cFont.size * Math.cos(rad) : cFont.size;
-  const below = horizontal ? (chart.axis.hidden || valueTop ? 0 : 8 + vFont.size) : (chart.catHidden ? 0 : 10 + catDrop);
-  const above = valueTop ? 8 + vFont.size : 0;
+  // (Labels inside the plot or above it: a margin below for the value axis's lowest label, 16.2px less than Excel
+  // keeps for labels below.)
+  const below = horizontal ? (chart.axis.hidden || valueTop ? 0 : 8 + vFont.size) : (chart.catHidden ? 0 : catAt === 'low' ? 10 + catDrop : 6);
+  const above = valueTop ? 8 + vFont.size : !horizontal && catAt === 'high' && !chart.catHidden ? 4 + cFont.size : 0;
   const plotBottom = bottom - bandOf(hF) - below;
   const plot = { x: left, y: top + 6 + above, w: Math.max(10, rightEdge - left), h: Math.max(10, plotBottom - top - 6 - above) };
   const scale = (a) => (v) => (horizontal ? plot.x + ((v - a.min) / (a.max - a.min)) * plot.w : plot.y + plot.h - ((v - a.min) / (a.max - a.min)) * plot.h);
@@ -107,22 +125,26 @@ export function drawAxes(svg, chart, theme, { top, right, bottom, width, date190
     drawScatter(svg, chart, { toX, toV, theme });
     return;
   }
-  // Category labels, and the category axis line at zero.
+  // Category labels, and the category axis line where it crosses.
   const band = (horizontal ? plot.h : plot.w) / n;
-  const zero = toV(Math.min(Math.max(0, axis.min), axis.max));
-  svg.append(horizontal ? el('line', { x1: zero, x2: zero, y1: plot.y, y2: plot.y + plot.h, stroke: LINE }) : el('line', { x1: plot.x, x2: plot.x + plot.w, y1: zero, y2: zero, stroke: LINE }));
+  const line = toV(cross);
+  svg.append(horizontal ? el('line', { x1: line, x2: line, y1: plot.y, y2: plot.y + plot.h, stroke: LINE }) : el('line', { x1: plot.x, x2: plot.x + plot.w, y1: line, y2: line, stroke: LINE }));
+  // (The labels' edge: the line, or the plot's low or high side. Excel's PDF: a column chart's baseline 18.8px below
+  // it at 9pt, above it 12.2px; a bar chart's labels ending 11px left of it.)
+  const edge = catAt === 'line' ? line : horizontal ? (catAt === 'high' ? plot.x + plot.w : plot.x) : catAt === 'high' ? plot.y : plot.y + plot.h;
   // (Where category i is drawn: from the first, or from the last when they are in reverse order.)
   const at = (i) => (reversed ? n - 1 - i : i);
   if (!chart.catHidden) {
     cats.forEach((c, i) => {
       // (A bar chart's first category is at the bottom, as Excel draws it; reversed, at the top.)
       const mid = horizontal ? plot.y + plot.h - (at(i) + 0.5) * band : plot.x + (at(i) + 0.5) * band;
-      if (horizontal) svg.append(el('text', { x: plot.x - 6, y: mid + cFont.size / 3, 'text-anchor': 'end', ...cText }, c ?? ''));
-      else if (!turn) svg.append(el('text', { x: mid, y: plot.y + plot.h + 5 + cFont.size, 'text-anchor': 'middle', ...cText }, c ?? ''));
+      if (horizontal) svg.append(el('text', { x: catAt === 'high' ? edge + 11 : edge - 11, y: mid + cFont.size / 3, 'text-anchor': catAt === 'high' ? 'start' : 'end', ...cText }, c ?? ''));
+      else if (catAt === 'high') svg.append(el('text', { x: mid, y: edge - cFont.size, 'text-anchor': 'middle', ...cText }, c ?? ''));
+      else if (!turn) svg.append(el('text', { x: mid, y: edge + 7 + cFont.size, 'text-anchor': 'middle', ...cText }, c ?? ''));
       else {
         // (Turned: the label ends at its category, reading up towards it.)
         const x = mid + cFont.size / 3;
-        const y = plot.y + plot.h + 5 + cFont.size / 2;
+        const y = edge + 5 + cFont.size / 2;
         svg.append(el('text', { x, y, 'text-anchor': turn < 0 ? 'end' : 'start', transform: `rotate(${turn} ${x} ${y})`, ...cText }, c ?? ''));
       }
     });
@@ -138,13 +160,13 @@ export function drawAxes(svg, chart, theme, { top, right, bottom, width, date190
   const labels = fontFor(chart, chart.look?.fonts?.labels, 'labels', theme);
   groups.forEach((g, gi) => {
     const list = chart.series.filter((s) => (s.group ?? 0) === gi);
-    const ctx = { plot, band, toV: g.secondary ? toV2 : toV, theme, horizontal, n, group: g, list, labels, at };
+    const ctx = { plot, band, toV: g.secondary ? toV2 : toV, theme, horizontal, n, group: g, list, labels, at, from: g.secondary ? crossing('autoZero', axis2) : cross };
     if (g.kind === 'bar') drawBars(drawn, chart, ctx);
     else drawLines(drawn, chart, ctx);
   });
 }
 
-function drawBars(svg, chart, { plot, band, toV, theme, horizontal, n, group, list, labels, at }) {
+function drawBars(svg, chart, { plot, band, toV, theme, horizontal, n, group, list, labels, at, from }) {
   const stacked = group.grouping === 'stacked' || group.grouping === 'percentStacked';
   const k = stacked ? 1 : list.length;
   const overlap = stacked ? 100 : group.overlap;
@@ -164,7 +186,8 @@ function drawBars(svg, chart, { plot, band, toV, theme, horizontal, n, group, li
       let a;
       let b;
       if (stacked) { const base = v >= 0 ? up[i] : down[i]; a = base; b = base + v; if (v >= 0) up[i] = b; else down[i] = b; }
-      else { a = 0; b = v; }
+      // (A clustered one from where the category axis crosses, as Excel's grow from 50 when it crosses at 50.)
+      else { a = from; b = v; }
       const groupStart = (horizontal ? n - 1 - at(i) : at(i)) * band + (band - w * (k - ((k - 1) * overlap) / 100)) / 2;
       const offset = stacked ? 0 : si * w * (1 - overlap / 100);
       const p1 = toV(a);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Chart category labels where Excel puts them**: next to the category axis line, which crosses at 0, so a chart
+  with values below zero has its names on the $0 line inside the plot, as Excel draws it, not under the lowest value;
+  Low and High (`tickLblPos`) put them below or above the plot, and a category axis crossing elsewhere (`crossesAt`)
+  moves the line, the labels and the columns' feet. Measured against Excel's PDF of 8 charts.
 - **Chart legends**: a legend's entries are spaced by their text's width as drawn, so a name in capitals no longer
   runs over the next entry's colour square (PROJECTED over ACTUAL in jsreport's dashboard, OPEN ISSUES over
   REVISIONS); they sit as in Excel's picture of the chart.

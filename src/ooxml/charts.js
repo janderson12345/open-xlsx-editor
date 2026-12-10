@@ -208,7 +208,11 @@ function readChart(wb, doc, si = 0) {
     cats: series[0]?.cats || [],
     axis: axisSettings(valAx),
     axis2: valAx2 ? axisSettings(valAx2) : null,
-    catHidden: val(catAx, 'delete') === '1',
+    catHidden: val(catAx, 'delete') === '1' || val(catAx, 'tickLblPos') === 'none',
+    // (Where the category labels go: next to the axis line, Excel's default, or at the plot's low or high edge.)
+    catLabels: ['low', 'high'].includes(val(catAx, 'tickLblPos')) ? val(catAx, 'tickLblPos') : 'nextTo',
+    // (The value the category axis crosses the value axis at: 'autoZero', 'min', 'max', or its crossesAt.)
+    catCross: crossOf(catAx),
     // (Categories in reverse order, maxMin: a bar chart's first at the top, its value axis above, as Excel draws it.)
     catReversed: val(kid(catAx, 'scaling', C), 'orientation') === 'maxMin',
     // (The category labels' own turn in degrees, or null for Excel's automatic one: no rot, or its -60000000.)
@@ -218,6 +222,13 @@ function readChart(wb, doc, si = 0) {
     xGridlines: !!kid(xAx, 'majorGridlines', C),
     look: chartLookOf(space, chart, plot, groupEls),
   };
+}
+
+/** Where an axis crosses the other: its crossesAt value, else its crosses ('autoZero', 'min' or 'max'). */
+function crossOf(ax) {
+  const at = Number(val(ax, 'crossesAt'));
+  if (val(ax, 'crossesAt') != null && Number.isFinite(at)) return at;
+  return val(ax, 'crosses') || 'autoZero';
 }
 
 /** An axis's labels turned by its text properties (bodyPr rot, 60000ths of a degree), or null when Excel turns them
