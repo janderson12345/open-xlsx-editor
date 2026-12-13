@@ -11,6 +11,7 @@
   #app { display: flex; flex-direction: column; height: 100%; }
   .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid #c8c8c8; }
   .bar h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .bar button { min-height: 28px; } /* (at least 24px in any font, WCAG 2.5.8) */
   #host { flex: 1; min-height: 0; }
   .drop { outline: 3px dashed #2b6cdf; outline-offset: -8px; }
   @media (prefers-color-scheme: dark) {

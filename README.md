@@ -28,7 +28,8 @@ the page (it stays in your browser, nothing is uploaded).
   Every change an assistant makes can be reviewed cell by cell and taken back before saving (docs/AGENT.md).
 - **Runs anywhere.** One script and one stylesheet, served from your own site. It fetches nothing while it runs, and
   works under a strict Content-Security-Policy. Light and dark themes; keyboard and screen reader support, checked
-  with axe.
+  with axe and our own checks for contrast, 24px targets, zoom and text spacing on every run (conformance draft by WCAG
+  criterion: docs/ACCESSIBILITY.md).
 
 This is version 0.x: the API may still change between minor versions. `docs/FEATURES.md` lists, ribbon tab by ribbon
 tab, what Excel does and what this editor does yet. The main things missing are:

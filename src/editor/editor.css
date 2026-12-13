@@ -16,6 +16,9 @@
   --oxe-head-bg: #f3f3f3;
   --oxe-head-fg: #333333;
   --oxe-head-line: #c8c8c8;
+  /* A field's border (the Name Box, the formula bar, the ribbon's lists): 3:1 against the bar, WCAG 1.4.11 (the
+     header line's #c8c8c8 measured 1.5:1; test/a11y-more.mjs). */
+  --oxe-field-line: #767676;
   --oxe-focus: #1a73e8;
   --oxe-sel: #217346;
   --oxe-sel-fill: rgba(33, 115, 70, 0.12);
@@ -33,6 +36,7 @@
     --oxe-head-bg: #2b2b2b;
     --oxe-head-fg: #d6d6d6;
     --oxe-head-line: #4a4a4a;
+    --oxe-field-line: #8a8a8a;
     --oxe-focus: #8ab4f8;
   }
 }
@@ -40,6 +44,7 @@
   --oxe-head-bg: #2b2b2b;
   --oxe-head-fg: #d6d6d6;
   --oxe-head-line: #4a4a4a;
+  --oxe-field-line: #8a8a8a;
   --oxe-focus: #8ab4f8;
 }
 
@@ -671,7 +676,7 @@
   width: 96px;
   min-width: 64px;
   padding: 3px 6px;
-  border: 1px solid var(--oxe-head-line);
+  border: 1px solid var(--oxe-field-line);
   background: var(--oxe-bg);
   color: #1b1b1b;
   font: inherit;
@@ -686,9 +691,9 @@
   border-right: 0;
 }
 .oxe-namebox-arrow {
-  width: 18px;
+  width: 24px; /* (a 24px target, WCAG 2.5.8) */
   padding: 0;
-  border: 1px solid var(--oxe-head-line);
+  border: 1px solid var(--oxe-field-line);
   border-left: 0;
   background: var(--oxe-bg);
   color: #1b1b1b;
@@ -725,7 +730,7 @@
   flex: 1;
   min-width: 0;
   padding: 3px 6px;
-  border: 1px solid var(--oxe-head-line);
+  border: 1px solid var(--oxe-field-line);
   background: #ffffff;
   color: #1b1b1b;
   font: inherit;
@@ -1370,7 +1375,7 @@
 }
 .oxe-toolbar select {
   height: 28px;
-  border: 1px solid var(--oxe-head-line);
+  border: 1px solid var(--oxe-field-line);
   border-radius: 4px;
   background: var(--oxe-head-bg);
   color: inherit;
@@ -1500,8 +1505,9 @@
 /* A split button: the part that applies the last choice and its ▾. */
 .oxe-split { display: inline-flex; }
 .oxe-toolbar .oxe-split > button:first-child { border-radius: 4px 0 0 4px; }
+/* (Its ▾ a 24px target, WCAG 2.5.8: at 16px it was under, and too close to its button for the spacing exception.) */
 .oxe-toolbar .oxe-split > .oxe-split-more {
-  min-width: 16px;
+  min-width: 24px;
   padding: 0 2px;
   border-radius: 0 4px 4px 0;
 }
