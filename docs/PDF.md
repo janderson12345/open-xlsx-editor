@@ -38,9 +38,15 @@ files by their unicode-range. A letter the twin lacks altogether (Seaford's twin
 drawn as "?", as in a standard font. With `localFonts: false`, or where Local Font Access isn't allowed, the twin is
 used for a font that is installed too: the same widths, and the font's own letter shapes rather than Helvetica's.
 
-pdf-lib's fontkit reads WOFF2 and subsets it: Tamarack's (Tahoma's twin) latin file, for one line of text, gave a
-5.2 KB PDF, its TrueType file 5.5 KB. The face's single whole WOFF2 file (also in the bundle) came out at 1.4 MB, so the
-per-alphabet files are used. A face the family doesn't have (Tahoma has no italic; the browser slants its regular) is
+pdf-lib's fontkit reads WOFF2 but can't subset it: its subsetter copies each glyph from the `glyf` table as stored,
+and WOFF2 stores that table packed in a form of its own, so the embedded font had no outlines and the twin's text drew
+blank (rendered with pdf.js: no ink, the text still there to copy and search; 0.9.4 and before). So each file is
+rebuilt as a TrueType font first (`src/pdfwoff2.js`, from open-pptx-editor's): every table as fontkit unpacked it,
+`glyf` and `loca` written again from the outlines it decoded, and pdf-lib subsets that. Tamarack's latin, bold latin and
+latin-ext files rebuilt have every letter's width and outline the same as the WOFF2's (test/pdfwoff2.test.js); a basic
+sheet in Aptos Narrow's twin exported to 16 KB. A file that can't be rebuilt is left out, its text in a standard font,
+never blank. The face's single whole WOFF2 file (also in the bundle) came out at 1.4 MB, so the per-alphabet files are
+used. A face the family doesn't have (Tahoma has no italic; the browser slants its regular) is
 drawn upright. A twin's text needs no scaling to the layout's width except where the browser kerned a pair the
 standard widths don't (Aptos Narrow's "Yes" 15.63pt unkerned, 14.91 as laid out: drawn at 95.4%).
 

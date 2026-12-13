@@ -2,17 +2,20 @@
 // computer lacks drawn in its twin, only that face's latin file fetched; a font the computer has fetches nothing; and
 // exportPdf embeds the twin from the same folder. The twins' files are answered here with Liberation Sans (pdfjs-dist's
 // copy, SIL OFL), so the suite needs no copy of the bundle: it checks which files are asked for and that what they hold
-// is drawn and embedded, not the twins' own widths (measured with the real bundle: README, Fonts).
+// is drawn and embedded, not the twins' own widths (measured with the real bundle: README, Fonts). Tahoma's twin,
+// Tamarack, is answered with its own WOFF2 files (its npm package, a dev dependency), for the PDF to embed a real one.
 // Run after `npm run build`: node test/omf.mjs
 import fs from 'node:fs';
-import { PDFDocument, PDFName, PDFDict } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFDict, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { openDemo, openFixture, checker } from './browser.mjs';
 
 const t = checker();
 const stand = fs.readFileSync('node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf');
 const asked = [];
-const route = ['**/fonts/omf/**', (r) => { asked.push(new URL(r.request().url()).pathname); r.fulfill({ status: 200, contentType: 'font/woff2', body: stand }); }];
+const tamarack = (p) => { const m = /\/tamarack\/files\/([a-z-]+\.woff2)$/.exec(p); const f = m && `node_modules/@open-metric-fonts/tamarack/files/${m[1]}`; return f && fs.existsSync(f) ? fs.readFileSync(f) : null; };
+const route = ['**/fonts/omf/**', (r) => { const p = new URL(r.request().url()).pathname; asked.push(p); r.fulfill({ status: 200, contentType: 'font/woff2', body: tamarack(p) || stand }); }];
 const { page, errors, close } = await openDemo({ query: '?fonts', route });
 await openFixture(page, 'basic.xlsx');
 // (basic.xlsx's own font is Aptos Narrow, which no computer has: its twin's regular and bold latin files.)
@@ -72,6 +75,21 @@ const pdf = await pdfjs.getDocument({ data: new Uint8Array(bytes), disableFontFa
 let words = '';
 for (let i = 1; i <= pdf.numPages; i++) words += (await (await pdf.getPage(i)).getTextContent()).items.map((x) => x.str).join(' ');
 t.check(words.includes('Twin text') && words.includes('Installed'), 'its text real text', words.slice(-300));
+// (Tahoma's cell in its twin, Tamarack, from its real WOFF2 file, with the installed fonts not asked for: the font
+// program the PDF holds has outlines for its letters. Embedded as the WOFF2 file was, it had none and drew blank.)
+const tamarackIn = [];
+for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+  const ref = obj instanceof PDFDict ? obj.get(PDFName.of('FontFile2')) : null;
+  if (!ref || !/Tamarack/.test(obj.get(PDFName.of('FontName'))?.toString() || '')) continue;
+  let drawn = 0;
+  try {
+    const font = fontkit.create(decodePDFRawStream(doc.context.lookup(ref, PDFRawStream)).decode());
+    for (let g = 1; g < font.numGlyphs; g++) if (font.getGlyph(g).path.commands.length) drawn++;
+  } catch { /* (bytes that aren't outlines, as the WOFF2 subset held: none drawn) */ }
+  tamarackIn.push(drawn);
+}
+// ("Installed": I n s t a l e d, 8 letters.)
+t.check(tamarackIn.length === 1 && tamarackIn[0] >= 8, 'the PDF: Tahoma\'s twin embedded from its WOFF2 file, its letters\' outlines in it', JSON.stringify(tamarackIn));
 
 t.check(!errors.length, 'no page errors', errors.join('\n     '));
 await close();

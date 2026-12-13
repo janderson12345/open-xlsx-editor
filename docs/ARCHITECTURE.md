@@ -58,6 +58,7 @@ insides:
 | `src/ooxml/headerfooter.js` | Headers and footers: Excel's codes read into sections and runs, fields filled in per page (docs/PRINT.md). |
 | `src/pdf.js` | PDF export from the print layout (pdf-lib, fontkit): fills, borders and cell text at the layout's places, clipped to their cells; docs/PDF.md. |
 | `src/pdfomf.js` | For `pdf.js`: a served open-metric-fonts twin embedded from the editor's `fonts.omf` folder, each alphabet's WOFF2 file as a subset, a piece of text split by the file that holds each character. |
+| `src/pdfwoff2.js` | For `pdfomf.js`: a WOFF2 file rebuilt as TrueType, its outlines decoded by fontkit, for pdf-lib to subset (embedded as WOFF2, the text drew blank). |
 | `src/collab.js` | Co-editing over Yjs: `connectWorkbook(api, ydoc)`; the room's epochs (the workbook's bytes, every change since), opening it and publishing a whole workbook; the others' changes made with the `remoteChange` command; docs/COLLAB.md. |
 | `src/collab-room.js` | A co-edited room's parts (sheet list, props, line operations, each sheet's cells and lines by identity, formats): this editor's sheets compared with their shadow and the differences written, the others' entries, operations and sheet list made in the workbook. |
 | `src/collab-capture.js` | This editor's own changes caught for the room: the workbook's line and sheet methods wrapped to share operations, a journal of what was shared, Undo and Redo of a snapshot step taken back piece by piece. |

@@ -1,10 +1,16 @@
 // For exportPdf (pdf.js): an open-metric-fonts twin the page serves (editor/omffonts.js, "oxe-omf <family>" in a
 // cell's font stack), embedded from the same files the browser draws it from: the face's WOFF2 file of each alphabet
 // a piece of text uses, fetched from the editor's `fonts.omf` folder (the browser has most in its cache already) and
-// embedded as a subset. fontkit reads WOFF2 (measured on Tamarack, Tahoma's twin: its latin file subset to a 5.2 KB
-// PDF, as its TrueType file to 5.5 KB; the face's whole-alphabet WOFF2 came out at 1.4 MB, so the per-alphabet files
-// are used).
+// embedded as a subset. Each WOFF2 file is rebuilt as a TrueType one first (pdfwoff2.js): embedded as it was, fontkit's
+// subset had no outlines and the text drew blank. (The face's whole-alphabet WOFF2 came out at 1.4 MB, so the
+// per-alphabet files are used.)
+import fontkit from '@pdf-lib/fontkit';
 import { omfFace, omfRange } from './editor/omffonts.js';
+import { isWoff2, woff2ToTtf } from './pdfwoff2.js';
+
+/** A twin's file as a font a PDF can hold: a WOFF2 one rebuilt as TrueType, null when it can't be (the twin is then
+ *  left out, and its text drawn in a standard font, not blank); any other font file as it is. */
+const embeddable = (bytes) => (isWoff2(bytes) ? woff2ToTtf(fontkit, bytes) : bytes);
 
 const PREFIX = 'oxe-omf ';
 
@@ -23,7 +29,12 @@ export async function twinFor(pdf, family, bold, italic, root) {
     let loading = null;
     const load = () => (loading ||= fetch(`${root}${pkg}/files/${stem}-${a}.woff2`)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
-      .then(async (b) => { if (!b) return null; const font = await pdf.embedFont(new Uint8Array(b), { subset: true }); return { font, chars: new Set(font.getCharacterSet()) }; })
+      .then(async (b) => {
+        const data = b && embeddable(new Uint8Array(b));
+        if (!data) return null;
+        const font = await pdf.embedFont(data, { subset: true });
+        return { font, chars: new Set(font.getCharacterSet()) };
+      })
       .catch(() => null));
     return { ranges: parseRange(omfRange(pkg, a)), load };
   });
