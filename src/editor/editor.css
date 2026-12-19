@@ -1425,8 +1425,12 @@
   position: relative;
   padding: 4px 8px 6px;
 }
+/* One height on every tab, as Excel's: Insert's and Review's were 29px shorter, so going to them moved the sheet and
+   drew it again, and a screen reader read its cell in the middle of the tabs. */
 .oxe-panel {
   position: relative;
+  box-sizing: border-box;
+  min-height: 105px;
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
@@ -1751,7 +1755,7 @@
 
 /* Simplified (one-line) ribbon. */
 .oxe-simple .oxe-ribbon { padding: 3px 8px; }
-.oxe-simple .oxe-panel { gap: 2px; align-items: center; }
+.oxe-simple .oxe-panel { min-height: 61px; gap: 2px; align-items: center; }
 .oxe-simple .oxe-more { top: 3px; }
 .oxe-simple .oxe-group { flex-direction: row; align-items: center; padding: 0 6px 0 2px; }
 .oxe-simple .oxe-glabel { display: none; }

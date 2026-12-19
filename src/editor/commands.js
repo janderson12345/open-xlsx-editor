@@ -318,7 +318,15 @@ export function createCommands(ctx) {
     /** Delete and Clear Contents: empty the selected cells that have something in them (their formats stay). Only
      *  the cells there are are looked at, so a whole column is quick. Refused, as Excel refuses, over part of a merged
      *  range. */
-    clear() { return commands.clearAs('contents'); },
+    clear() {
+      const done = commands.clearAs('contents');
+      // (Said, as nothing else tells a screen reader the cells are empty now.)
+      if (done) {
+        const s = state.sel;
+        ctx.announce(`Cleared ${refName(s.r0, s.c0)}${s.r1 > s.r0 || s.c1 > s.c0 ? ` to ${refName(s.r1, s.c1)}` : ''}`);
+      }
+      return done;
+    },
     /** Home > Clear: Clear All ('all'), Clear Contents ('contents'), Clear Formats ('formats'), Clear Comments and
      *  Notes ('comments'), Clear Hyperlinks ('hyperlinks') or Remove Hyperlinks ('removeHyperlinks') of the selection
      *  (clearops.js, clearparts.js), as one step of the history. */
@@ -396,7 +404,12 @@ export function createCommands(ctx) {
     /** The Format Cells box's answer (formatops.js formatCells: borders by outline and inside lines). */
     formatCells(change) { return formatting(fmt.formatCells, change); },
     /** Bold (b), Italic (i), Underline (u) or Strikethrough (strike), following the active cell. */
-    toggleFont(key) { return formatting(fmt.toggleFont, key); },
+    toggleFont(key) {
+      const on = !fmt.activeLook(ctx.workbook(), ctx.sheetIndex(), state.sel).font[key];
+      const done = formatting(fmt.toggleFont, key);
+      if (done) ctx.announce(`${{ b: 'Bold', i: 'Italic', u: 'Underline', strike: 'Strikethrough' }[key]} ${on ? 'on' : 'off'}`);
+      return done;
+    },
     /** Grow (1) or Shrink (-1) Font. */
     stepFont(dir) { return formatting(fmt.stepFont, dir); },
     toggleWrap() { return formatting(fmt.toggleWrap); },

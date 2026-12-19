@@ -102,6 +102,28 @@ for (const colorScheme of ['light', 'dark']) {
   // (The grid's own announcement of the cell comes first: wait for this one.)
   const said = await page.waitForFunction(() => /No objects/.test(document.querySelector('body > .oxe-live [role=alert]')?.textContent || '') && document.querySelector('body > .oxe-live [role=alert]').textContent, null, { timeout: 3000 }).then((h) => h.jsonValue()).catch(() => page.evaluate(() => document.querySelector('body > .oxe-live')?.textContent));
   t.check(/No objects/.test(said || ''), `${colorScheme}: 4.1.3 a status message reaches the live region`, said);
+  // What an NVDA pass (docs/ACCESSIBILITY.md) found: font keys and Delete said nothing, and the active cell was read in
+  // the middle of the ribbon's tabs (named now only while the grid has the focus, and not redrawn by a change of tab).
+  const heard = async (key, want) => {
+    await page.keyboard.press(key);
+    return page.waitForFunction((w) => { const x = document.querySelector('body > .oxe-live [role=alert]')?.textContent || ''; return x.includes(w) && x; }, want, { timeout: 3000 }).then((h) => h.jsonValue()).catch(() => page.evaluate(() => document.querySelector('body > .oxe-live')?.textContent));
+  };
+  await page.evaluate(() => { window.oxe.select('B3'); document.querySelector('.oxe-grid').focus(); });
+  const said2 = [await heard('Control+b', 'Bold on'), await heard('Control+b', 'Bold off'), await heard('Delete', 'Cleared B3'), await heard('Control+z', 'Undone')];
+  t.check(/^Bold on\|Bold off\|Cleared B3\|Undone/.test(said2.join('|')), `${colorScheme}: Ctrl+B, Delete and Ctrl+Z announced`, said2.join('|'));
+  await page.keyboard.press('F6');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(150);
+  const away = await page.evaluate(() => [document.activeElement.getAttribute('role'), document.querySelector('.oxe-grid').hasAttribute('aria-activedescendant')].join());
+  t.check(away === 'tab,false', `${colorScheme}: in the ribbon, the grid names no active cell`, away);
+  await page.keyboard.press('ArrowLeft');
+  const heights = [];
+  for (const tab of tabs) {
+    await page.click(`.oxe-rtab:text-is("${tab}")`);
+    heights.push(await page.evaluate(() => document.querySelector('.oxe-grid').getBoundingClientRect().height));
+  }
+  t.check(new Set(heights).size === 1, `${colorScheme}: the sheet the same size on every ribbon tab`, heights.join(', '));
+  await page.click('.oxe-rtab:text-is("Home")');
 
   // 3. Reflow and resize.
   for (const width of [320, 700]) {

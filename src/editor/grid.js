@@ -66,7 +66,13 @@ function draw(st, force = false) {
   drawDrawings(st, win);
   drawValidation(st);
   if (st.panes) drawPanes(st, win);
-  const active = st.sel && st.idBase ? document.getElementById(`${st.idBase}-${st.sel.ar}-${st.sel.ac}`) : null;
+  markActive(st);
+}
+
+/** The active cell named as the grid's active descendant, while the grid has the focus. (Not otherwise: a redraw makes
+ *  the cell anew, and NVDA then read it in the middle of the ribbon's tabs and the sheet tabs, where the focus was.) */
+function markActive(st) {
+  const active = st.sel && st.idBase && document.activeElement === st.view ? document.getElementById(`${st.idBase}-${st.sel.ar}-${st.sel.ac}`) : null;
   if (active) st.view.setAttribute('aria-activedescendant', active.id);
   else st.view.removeAttribute('aria-activedescendant');
 }
@@ -222,6 +228,8 @@ export function createGrid(host, { sheet, label = 'Sheet', looks = {}, readOnly 
     st.frame = requestAnimationFrame(() => { st.frame = 0; draw(st); });
   };
   view.addEventListener('scroll', onScroll, { passive: true });
+  view.addEventListener('focus', () => markActive(st));
+  view.addEventListener('blur', () => view.removeAttribute('aria-activedescendant'));
   const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => draw(st)) : null;
   resize?.observe(view);
   setSheet(sheet, label, looks);

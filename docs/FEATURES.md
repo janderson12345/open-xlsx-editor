@@ -65,7 +65,7 @@ which is dropped when formulas change (Excel rebuilds it).
 | Zoom | Done | View tab, Ctrl+wheel; saved (docs/VIEW.md). |
 | Print | Done | Pages as Excel lays them out, measured against its PDFs; print area, titles, breaks, scale, fit to page, headers and footers as Excel applies them (docs/PRINT.md). |
 | PDF export | Done | `exportPdf` (src/pdf.js, docs/PDF.md): the sheet shown or the whole workbook, from the print layout, as real text in the installed fonts; 102,079 of 102,097 cells within 1px of Excel's PDFs. Headers and footers with their pictures; charts and pictures on the sheet not drawn, as in print. |
-| Accessibility | Done | ARIA grid and tablist, announcements, axe clean in light and dark at 1280 and 320px; icon and border contrast, 24px targets, 200% and 400% zoom and text spacing checked (test/a11y-more.mjs); conformance draft in docs/ACCESSIBILITY.md. Not yet: a full screen-reader pass. |
+| Accessibility | Done | ARIA grid and tablist, announcements, axe clean in light and dark at 1280 and 320px; icon and border contrast, 24px targets, 200% and 400% zoom and text spacing checked (test/a11y-more.mjs); conformance draft in docs/ACCESSIBILITY.md. The grid, ribbon, menus, Find and main dialogs heard in NVDA; not yet JAWS or Narrator. |
 | Light and dark | Done | The chrome follows the theme; the sheet stays white, as in Excel. |
 
 ## Home (`home`)
