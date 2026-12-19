@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fix:** `select()` called by the page while a cell was being edited put the text being typed into the newly selected
+  cell, over what was there. The edit is now entered in its own cell first, as a click elsewhere does; `select()`
+  returns false, and the selection stays, when that entry is refused.
 - **Accessibility checks to match open-docx-editor's**: every control outside the grid at least 24px (the split
   buttons' arrows and the Name Box's arrow were 16 and 18px wide), field borders at 3:1 (the ribbon's lists, the Name
   Box and the formula bar were 1.5:1), checked on every run with icon contrast, 200% and 400% zoom, WCAG's text

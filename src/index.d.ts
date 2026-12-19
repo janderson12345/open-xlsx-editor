@@ -92,7 +92,8 @@ export interface XlsxEditor {
   readonly encrypted: boolean;
   save(): Uint8Array;
   /** Select a cell. */
-  select(ref: CellRef): void;
+  /** A cell being edited is entered first; false when its entry was refused (the selection stays). */
+  select(ref: CellRef): boolean;
   /** Enter text into a cell as if typed ("12", "50%", "TRUE", "'007", "=SUM(A1:A3)"); false if refused. */
   enter(ref: CellRef, text: string): boolean;
   /** Set a cell's value; false if refused (read-only, or part of an array formula). */

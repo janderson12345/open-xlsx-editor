@@ -497,8 +497,15 @@ export function mountXlsxEditor(host, options = {}) {
     /** The page's country settings (docs/LOCALE.md), the sheet drawn again in them. */
     setLocale: (spec) => files.setLocale(spec),
     get locale() { return currentLocale(); },
-    /** Select a cell ("B2" or { r, c }, 0-based). */
-    select(ref) { const p = at(ref); editing().run('select', p.r, p.c); },
+    /** Select a cell ("B2" or { r, c }, 0-based). A cell being edited is entered first, as a click elsewhere enters
+     *  it; its entry refused, false, and the selection stays. */
+    select(ref) {
+      const p = at(ref);
+      const commands = editing();
+      if (!state.editing.endEdit()) return false;
+      commands.run('select', p.r, p.c);
+      return true;
+    },
     /** Enter text into a cell as if typed there ("12", "TRUE", "50%", "'007", "=SUM(A1:A3)"); false if refused. */
     enter(ref, text) { return editing().run('enter', String(text), at(ref)); },
     /** Set a cell to a number, boolean, string or null; false if refused (read-only, or part of an array formula). */

@@ -116,6 +116,19 @@ await page.keyboard.press('ArrowRight');
 const ad = await page.evaluate(() => { const id = document.querySelector('.oxe-grid').getAttribute('aria-activedescendant'); return id && document.getElementById(id)?.getAttribute('role'); });
 check(ad === 'gridcell', 'an empty active cell is still the grid\'s active descendant');
 
+// The API's select() with a cell being edited: the entry goes into its own cell, as on a click elsewhere, not into the
+// one selected (it overwrote that one: heard in the NVDA pass, A1's "Item" read as the 7 typed in J3).
+const apiSelect = await page.evaluate(() => { window.oxe.select('J3'); document.querySelector('.oxe-grid').focus(); return document.activeElement.className; });
+await page.keyboard.type('7');
+const entered = await page.evaluate(() => {
+  const ok = window.oxe.select('A1');
+  document.querySelector('.oxe-grid').focus();
+  const text = (r, c) => document.querySelector(`.oxe-row[aria-rowindex="${r + 1}"] .oxe-cell[aria-colindex="${c + 1}"]`)?.textContent;
+  return { ok, a1: text(1, 1), j3: text(3, 10), editing: !!document.activeElement.closest('.oxe-editor') };
+});
+check(entered.ok && entered.a1 !== '7' && entered.j3 === '7' && !entered.editing, 'select() while a cell is edited enters it in its own cell', JSON.stringify({ apiSelect, ...entered }));
+await page.keyboard.press('Control+z');
+
 // Sheet tabs: the hidden sheet has none; clicking, the arrow keys on the tabs and Ctrl+Page Up/Down change sheet, each
 // sheet keeping its selection; undo reaches a change on another sheet by showing it.
 const tabs = () => page.evaluate(() => [...document.querySelectorAll('.oxe-tab')].map((el) => ({ name: el.textContent, on: el.getAttribute('aria-selected') === 'true', color: el.style.getPropertyValue('--oxe-tab-color') })));

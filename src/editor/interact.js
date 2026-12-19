@@ -153,13 +153,17 @@ export function attachEditing(root, ctx) {
     cmd.run('select', o.r, o.c);
     commit(text, { r: o.r, c: o.c }, () => { view.focus({ preventScroll: true }); refreshBar(); });
   }
+  // (The data validation question is up: the entry not decided yet.)
+  let asking = false;
   /** Enter `text` (into `at`, or the active cell), then `after()`. Refused (a formula with a mistake), it goes back into
    *  the editor; refused by the cell's data validation, Excel's question first (`ctx.askInvalid`): Retry (or No) back
    *  into the editor, Yes or OK entered anyway, Cancel dropped. */
   async function commit(text, at, after, runs = null) {
     const done = cmd.run('enter', text, at, { runs });
     if (done && done.invalid) {
+      asking = true;
       const how = (await ctx.askInvalid?.(done.invalid)) || 'cancel';
+      asking = false;
       if (how === 'force') { cmd.run('enter', text, at, { force: true, runs }); after(); }
       else if (how === 'retry') reopen(text);
       else { refreshBar(); view.focus({ preventScroll: true }); }
@@ -447,6 +451,8 @@ export function attachEditing(root, ctx) {
     /** Insert Function's choice: typed at the caret of the cell being edited, or the active cell opened with
      *  "=NAME(" (`open` after it: '' for a defined name). `hold` keeps the editor open while the box is up. */
     get editorOpen() { return editor.isOpen; },
+    /** The cell being edited entered, if one is; false when its entry was refused, and it is still to be put right. */
+    endEdit() { if (editor.isOpen) editor.commit(); return !editor.isOpen && !asking; },
     /** The Font group's Bold, Italic, Underline or Strikethrough on part of the text being edited, in the cell or the
      *  formula bar (richmarks.js). */
     markEditor(key) { return editor.isOpen ? editor.mark(key) : bar.mark(key); },
