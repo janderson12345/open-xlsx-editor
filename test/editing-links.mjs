@@ -238,8 +238,7 @@ await page.evaluate(() => {
 });
 const circleSheet = await page.evaluate(() => window.oxe.sheetIndex);
 await page.click('.oxe-rtab >> text=Data');
-await page.click('.oxe-toolbar button.oxe-split-more[aria-label^="Data Validation"]');
-await page.click('.oxe-pop >> text=Circle Invalid Data');
+await menu('Data Validation... options', 'Circle Invalid Data');
 const circled = await circlesNow();
 // (B3's oval in Excel's place: 3.75pt left of the cell and 1.5pt above, 7.5pt wider and 3pt taller.)
 const want = await page.evaluate(() => {
@@ -251,8 +250,7 @@ await page.evaluate(() => window.oxe.enter('B3', '7'));
 const afterFix = await circlesNow();
 await page.evaluate((i) => { window.oxe.showSheet(0); window.oxe.showSheet(i); }, circleSheet);
 const back = await circlesNow();
-await page.click('.oxe-toolbar button.oxe-split-more[aria-label^="Data Validation"]');
-await page.click('.oxe-pop >> text=Clear Validation Circles');
+await menu('Data Validation... options', 'Clear Validation Circles');
 const cleared = await circlesNow();
 check(circled.length === 2 && circled.includes(want) && afterFix.length === 1 && back.join() === afterFix.join() && !cleared.length,
   'Circle Invalid Data: B3 and B4 circled, B3 put right loses its oval, kept with its sheet, Clear Validation Circles takes them', JSON.stringify({ circled, want, afterFix, back, cleared }));

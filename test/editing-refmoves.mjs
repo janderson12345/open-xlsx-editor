@@ -5,7 +5,7 @@
 // slicer deleted with its column. Run after `npm run build`: node test/editing-refmoves.mjs [outDir]
 import { editingPage } from './editing-kit.mjs';
 
-const { page, check, finish, openFixtureFrom } = await editingPage();
+const { page, check, finish, openFixtureFrom, menu } = await editingPage();
 
 await openFixtureFrom(page, 'test/fixtures/refmoves.xlsx', 'refmoves.xlsx');
 const circlesNow = () => page.evaluate(() => document.querySelectorAll('.oxe-circles ellipse').length);
@@ -23,8 +23,7 @@ const start = await parts();
 
 // Data > Data Validation > Circle Invalid Data, then a row inserted at 1 through the row's heading menu's command.
 await page.click('.oxe-rtab >> text=Data');
-await page.click('.oxe-toolbar button.oxe-split-more[aria-label^="Data Validation"]');
-await page.click('.oxe-pop >> text=Circle Invalid Data');
+await menu('Data Validation... options', 'Circle Invalid Data');
 const circled = await circlesNow();
 await page.evaluate(() => { window.oxe.command('selectLines', 'row', 0); window.oxe.command('lines', 'row', 1); });
 const inserted = await parts();
