@@ -674,6 +674,7 @@
 }
 .oxe-namebox {
   width: 96px;
+  min-height: 16px; /* (24px with its padding and border, WCAG 2.5.8, whatever the font: 23px in Linux's) */
   min-width: 64px;
   padding: 3px 6px;
   border: 1px solid var(--oxe-field-line);
@@ -727,6 +728,7 @@
   color: #ffffff;
 }
 .oxe-formula {
+  min-height: 16px; /* (24px, as the Name Box) */
   flex: 1;
   min-width: 0;
   padding: 3px 6px;

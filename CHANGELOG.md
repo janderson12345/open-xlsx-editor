@@ -9,10 +9,10 @@
   off", and Delete "Cleared H2"; the active cell is no longer read in the
   middle of the ribbon's tabs. The ribbon keeps one height on every tab, as Excel's, so the sheet no longer moves.
 - **Accessibility checks to match open-docx-editor's**: every control outside the grid at least 24px (the split
-  buttons' arrows and the Name Box's arrow were 16 and 18px wide), field borders at 3:1 (the ribbon's lists, the Name
-  Box and the formula bar were 1.5:1), checked on every run with icon contrast, 200% and 400% zoom, WCAG's text
-  spacing, label in name and the live region (test/a11y-more.mjs). A conformance draft by WCAG criterion with the
-  evidence for each row: docs/ACCESSIBILITY.md.
+  buttons' arrows and the Name Box's arrow were 16 and 18px wide, and the formula bar 23px high in Linux's fonts),
+  field borders at 3:1 (the ribbon's lists, the Name Box and the formula bar were 1.5:1), checked on every run with
+  icon contrast, 200% and 400% zoom, WCAG's text spacing, label in name and the live region (test/a11y-more.mjs). A
+  conformance draft by WCAG criterion with the evidence for each row: docs/ACCESSIBILITY.md.
 - **PDF text in a font twin drawn, not blank**: text in an open-metric-fonts twin (a Microsoft font the computer
   lacks, with `fonts: { omf }`) came out blank in exported PDFs: there to copy and search, but nothing on the page.
   pdf-lib can't subset a WOFF2 file's outlines, so each twin file is now rebuilt as a TrueType font before it is
