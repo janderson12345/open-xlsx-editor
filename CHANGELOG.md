@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.5
 
 - **Fix:** `select()` called by the page while a cell was being edited put the text being typed into the newly selected
   cell, over what was there. The edit is now entered in its own cell first, as a click elsewhere does; `select()`
