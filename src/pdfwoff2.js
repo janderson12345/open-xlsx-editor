@@ -14,6 +14,9 @@
 /** The most glyphs and points rebuilt: past these the file isn't one of the twins' per-alphabet files. */
 const MAX_GLYPHS = 20000;
 const MAX_POINTS = 4000;
+/** The most bytes of outlines: the bundle's largest file, of 2454, makes a font of 3.8 MB. (The two limits above alone
+ *  let a crafted file ask for 400 MB.) */
+const MAX_OUTLINES = 32 * 1024 * 1024;
 
 const tagOf = (s) => [...s].map((c) => c.charCodeAt(0));
 
@@ -84,6 +87,7 @@ export function woff2ToTtf(fontkit, bytes) {
       const g = simpleGlyph(contours);
       glyphs.push(g);
       total += g.length;
+      if (total > MAX_OUTLINES) return null;
     }
     const glyf = new Uint8Array(total);
     const loca = new Uint8Array(4 * (count + 1));
