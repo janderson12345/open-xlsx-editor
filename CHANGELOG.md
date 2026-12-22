@@ -17,6 +17,11 @@
   lacks, with `fonts: { omf }`) came out blank in exported PDFs: there to copy and search, but nothing on the page.
   pdf-lib can't subset a WOFF2 file's outlines, so each twin file is now rebuilt as a TrueType font before it is
   embedded. Found by open-pptx-editor; the check renders the font the PDF holds, which the old test didn't.
+- **open-metric-fonts 1.3.0**: 18 more Microsoft families drawn in metric-compatible open fonts where the computer
+  lacks them (183 in all), the lighter, heavier and condensed styles of Georgia Pro, Verdana Pro, Gill Sans Nova,
+  Rockwell and Rockwell Nova, Walbaum Display, Amasis MT Pro, Daytona and Trade Gothic Next; stray spikes on some
+  letters of the bold and light styles are gone. The 165 families before keep every line metric and, by its release
+  notes, every letter width. Hosts serving their own copy (`fonts.omf`) should update it to 1.3.0 (README, Fonts).
 - **Chart category labels where Excel puts them**: next to the category axis line, which crosses at 0, so a chart
   with values below zero has its names on the $0 line inside the plot, as Excel draws it, not under the lowest value;
   Low and High (`tickLblPos`) put them below or above the plot, and a category axis crossing elsewhere (`crossesAt`)

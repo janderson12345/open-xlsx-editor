@@ -23,8 +23,8 @@ test('the faces of the twins of Aptos Narrow and Aptos, each alphabet a file and
 });
 
 test('every family of the release, its faces as Office links them', () => {
-  assert.equal(Object.keys(OMF).length, 165);
-  // (Release 1.2.0's, among them the theme heading font of Excel 2013 to 2022 and the symbol fonts.)
+  assert.equal(Object.keys(OMF).length, 183);
+  // (Release 1.3.0's, among them the theme heading font of Excel 2013 to 2022 and the symbol fonts.)
   for (const name of ['Calibri Light', 'Segoe UI', 'Consolas', 'Arial Black', 'Wingdings', 'Symbol']) assert.ok(OMF[name], name);
   for (const [name, [pkg, m, faces]] of Object.entries(OMF)) {
     assert.match(pkg, /^[a-z0-9-]+$/, name); // (shearwater-2 for Wingdings 2)
