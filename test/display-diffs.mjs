@@ -9,7 +9,8 @@ import { openDemo, checker } from './browser.mjs';
 
 const outDir = process.argv[2] || 'test/out';
 fs.mkdirSync(outDir, { recursive: true });
-const { page, errors, close } = await openDemo({ width: 1100, height: 900 });
+// (Tall enough for every row read off the screenshot, 34 of them, in any font.)
+const { page, errors, close } = await openDemo({ width: 1100, height: 1100 });
 const t = checker();
 const { check } = t;
 const RUNOVER = JSON.parse(fs.readFileSync('test/runover-excel.json', 'utf8'));
@@ -51,8 +52,11 @@ const where = await page.evaluate(() => {
   const g = window.oxe.grid;
   const v = g.el.getBoundingClientRect();
   const { rows, cols, rowHeadW, colHeadH } = g.geometry();
-  return { x: v.left + rowHeadW - g.el.scrollLeft, y: v.top + colHeadH - g.el.scrollTop, starts: Array.from({ length: 10 }, (_, k) => cols.start(k)), mids: Array.from({ length: 34 }, (_, r) => rows.start(r) + 2) };
+  return { x: v.left + rowHeadW - g.el.scrollLeft, y: v.top + colHeadH - g.el.scrollTop, starts: Array.from({ length: 10 }, (_, k) => cols.start(k)), mids: Array.from({ length: 34 }, (_, r) => rows.start(r) + 2), bottom: v.top + g.el.clientHeight };
 });
+// (A row below the sheet would be read off the sheet tabs, whose gray passes for a gridline's.)
+const lastRow = where.y + where.mids[RUNOVER.rows - 1];
+check(lastRow < where.bottom, 'every row read is on the sheet, not under its tabs', `row ${RUNOVER.rows} at ${lastRow}, the sheet to ${where.bottom}`);
 const shot = await page.screenshot({ path: `${outDir}/display-runover.png` });
 const pixels = await page.evaluate(async ({ png, where, rows, edges }) => {
   const img = new Image();
