@@ -151,11 +151,14 @@ export function drawPaneDrawings(sub, layer, win) {
   layer.replaceChildren(...all.map((b) => b.el));
 }
 
+/** A drawing object's kind in words. */
+export const objectKindName = (obj) => ({ picture: 'Picture', shape: 'Shape', group: 'Group' }[obj.kind] || 'Object');
+
 /** What a screen reader is given for an object: a figure with its kind, name, alternative text and its text. */
 export function objectFigure(obj) {
   const fig = document.createElement('figure');
   const cap = document.createElement('figcaption');
-  const kind = { picture: 'Picture', shape: 'Shape', group: 'Group' }[obj.kind] || 'Object';
+  const kind = objectKindName(obj);
   cap.textContent = `${kind}: ${obj.name || kind}${obj.descr ? `. ${obj.descr}` : ''}`;
   fig.append(cap);
   const texts = [];

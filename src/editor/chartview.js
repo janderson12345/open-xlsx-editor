@@ -88,12 +88,14 @@ function drawPie(svg, chart, entries, box) {
 }
 
 const KIND_NAMES = { bar: 'Column chart', line: 'Line chart', area: 'Area chart', pie: 'Pie chart', doughnut: 'Doughnut chart', scatter: 'Scatter chart' };
+/** A chart's kind in words. */
+export const chartKindName = (chart) => (chart.kind === 'bar' && chart.dir === 'bar' ? 'Bar chart' : KIND_NAMES[chart.kind] || 'Chart');
+
 /** What a screen reader is given for a chart: a figure with its title and kind, and its data as a table. */
 export function chartFigure(chart) {
   const fig = document.createElement('figure');
   const cap = document.createElement('figcaption');
-  const kind = chart.kind === 'bar' && chart.dir === 'bar' ? 'Bar chart' : KIND_NAMES[chart.kind] || 'Chart';
-  cap.textContent = `${kind}${chart.title ? `: ${chart.title}` : `: ${chart.name}`}`;
+  cap.textContent = `${chartKindName(chart)}: ${chart.title || chart.name}${chart.descr ? `. ${chart.descr}` : ''}`;
   const table = document.createElement('table');
   const head = document.createElement('tr');
   for (const t of ['', ...chart.series.map((s) => s.name)]) head.append(Object.assign(document.createElement('th'), { textContent: t, scope: 'col' }));

@@ -72,6 +72,46 @@ function contrast() {
   return out;
 }
 
+// What an NVDA run found (docs/ACCESSIBILITY.md): a table's filter opened from the keyboard and its heading saying it has
+// one; a chart picked saying what it is, and moved, where to; a picture, its alt text.
+{
+  const { page, errors, close } = await openDemo({ width: 1400, height: 900 });
+  const said = async (key) => {
+    await page.evaluate(() => document.querySelector('.oxe-live')?.replaceChildren());
+    await page.keyboard.press(key);
+    await page.waitForFunction(() => document.querySelector('.oxe-live')?.textContent, null, { timeout: 5000 }).catch(() => {});
+    return page.evaluate(() => document.querySelector('.oxe-live')?.textContent || '');
+  };
+  const at = async (ref) => { await page.evaluate((r) => window.oxe.select(r), ref); await page.focus('.oxe-grid'); await page.waitForTimeout(250); };
+  const heading = () => page.evaluate(() => document.getElementById(document.querySelector('.oxe-grid').getAttribute('aria-activedescendant'))?.getAttribute('aria-description') || '');
+  await openFixture(page, 'tables.xlsx');
+  await at('C2');
+  const before = await heading();
+  await page.keyboard.press('Alt+ArrowDown');
+  const opened = await page.waitForSelector('dialog.oxe-filter-box', { timeout: 5000 }).then(() => true, () => false);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  const back = await page.evaluate(() => document.activeElement.classList.contains('oxe-grid'));
+  await page.evaluate(() => window.oxe.command('filterBy', 2, { values: ['pear'], blank: false }, 'Table1'));
+  await at('C2');
+  const after = await heading();
+  await at('C3');
+  t.check(opened && back && before === 'Filter button' && after === 'Filtered, filter button' && await heading() === '', "2.1.1, 4.1.2 a table's filter: Alt+Down opens it from its heading, which says it has one and when it filters", JSON.stringify({ opened, back, before, after }));
+  await openFixture(page, 'charts.xlsx');
+  await at('A1');
+  const first = await said('Control+Alt+5');
+  const moved = await said('ArrowRight');
+  const edge = [await said('ArrowUp')];
+  for (let i = 0; i < 12 && !/edge/.test(edge.at(-1)); i++) edge.push(await said('ArrowUp'));
+  t.check(/^Chart 1, (column|bar|line|pie|area|doughnut|scatter) chart.*Selected[.]/i.test(first) && /^Chart 1 moved to [A-Z]+[0-9]+$/.test(moved) && /^At the edge/.test(edge.at(-1)), '1.1.1, 4.1.3 a chart picked says its kind and title; moved, its new cell; at the edge, so', JSON.stringify({ first, moved, edge: edge.at(-1) }));
+  await openFixture(page, 'drawings.xlsx');
+  await at('A1');
+  const objects = [await said('Control+Alt+5'), await said('Tab'), await said('Tab')];
+  t.check(objects.every((x) => /, (picture|shape|group)/.test(x)), '1.1.1 a picture or shape picked says what it is, with its alt text', JSON.stringify(objects));
+  t.check(!errors.length, 'tables, charts and objects: no page errors', errors.join('; '));
+  await close();
+}
+
 for (const colorScheme of ['light', 'dark']) {
   const { page, errors, close } = await openDemo({ width: 1400, height: 900, colorScheme });
   await openFixture(page, 'basic.xlsx');

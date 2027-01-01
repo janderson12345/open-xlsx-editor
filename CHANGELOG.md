@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** Alt+Down on a table's heading opens that table's filter, as in Excel. It opened only the sheet's AutoFilter
+  and moved down a cell on a table, whose filter buttons could be reached only with the mouse.
+- **Screen readers (a second NVDA run in Edge)**: a heading with a filter says so, and whether it is filtering; a chart
+  picked with Ctrl+Alt+5 says its kind, title and alt text, a picture or shape its kind and alt text; moved with the
+  arrow keys, the cell it is now at. What was heard: docs/ACCESSIBILITY.md.
+
 ## 0.9.5
 
 - **Fix:** `select()` called by the page while a cell was being edited put the text being typed into the newly selected

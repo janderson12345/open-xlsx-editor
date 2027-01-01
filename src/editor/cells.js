@@ -5,7 +5,7 @@ import { fontDescentPx } from './fonts.js';
 import { inSelection } from './selection.js';
 import { cellDisplay } from '../ooxml/numfmt.js';
 import { editText } from '../ooxml/input.js';
-import { ERROR_TEXT } from '../ooxml/errorcheck.js';
+import { cellSays } from './cellsays.js';
 import { colChars } from '../ooxml/units.js';
 import { mdwOf } from './geometry.js';
 import { colPad } from '../ooxml/digitwidth.js';
@@ -161,7 +161,10 @@ export function cellElement(st, r, c, cell, line, win, rowTop) {
   if (st.sel && inSelection(st.sel, r, c)) el.setAttribute('aria-selected', 'true');
   // (Excel's error indicator, the green triangle in the top-left corner, and what it says: ooxml/errorcheck.js.)
   const flags = st.errors?.get(`${r},${c}`);
-  if (flags) { el.classList.add('oxe-errmark'); el.setAttribute('aria-description', flags.map((f) => ERROR_TEXT[f]).join(' ')); }
+  if (flags) el.classList.add('oxe-errmark');
+  // (Heard with the value; on a cell with a note, in the note's text, which takes this attribute's place.)
+  const says = cellSays(st, r, c);
+  if (says) el.setAttribute('aria-description', says);
   let x = st.cols.start(c);
   let w = st.cols.size(c);
   let hgt = st.rows.size(r);

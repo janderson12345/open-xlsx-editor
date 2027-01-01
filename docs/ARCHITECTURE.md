@@ -257,6 +257,7 @@ insides:
 | `src/editor/dvmarks.js` | A data validation list's dropdown button, beside the active cell's right edge as Excel draws it, and the rule's input message in a box under the cell. |
 | `src/editor/editor.css` | Theme variables (light, dark, host-overridable) and the grid's layout. Geometry through custom properties; no `!important`. |
 | `src/editor/fillopts.js` | Excel's Auto Fill Options button. |
+| `src/editor/cellsays.js` | What a screen reader hears of a cell besides its value: its error indicator, and the filter button on a heading. |
 | `src/editor/filterbuttons.js` | The AutoFilter's buttons and a table's own, one in the bottom-right corner of each heading cell of the filter's range, as Excel draws them; a column with a filter set shows it. |
 | `src/editor/formatbox-kit.js` | The Format Cells box's pieces (formatbox.js). |
 | `src/editor/formatcodes.js` | The Format Cells box's Number tab. |

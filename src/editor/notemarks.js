@@ -3,6 +3,7 @@
 // author, date and text) in a box beside the cell while the pointer rests on it, or after Shift+F2. Assistive
 // technology hears the note as the cell's description.
 import { div, setVars } from './dom.js';
+import { cellSays } from './cellsays.js';
 
 /** A comment's text into `el`, each @mention in it (ooxml/notes.js: start, length) highlighted as Excel shows one. */
 export function mentionText(el, text, mentions = []) {
@@ -79,7 +80,7 @@ export function drawNoteMarks(st, win) {
     if (st.noteTexts && st.idBase) {
       const d = document.createElement('div');
       d.id = `${st.idBase}-note-${r}-${c}`;
-      d.textContent = describeNote(n);
+      d.textContent = [describeNote(n), cellSays(st, r, c)].filter(Boolean).join(' ');
       texts.push(d);
     }
     // (Open: hovered or Shift+F2'd; a note its shape shows always (x:Visible, Show/Hide Note in Excel); every note

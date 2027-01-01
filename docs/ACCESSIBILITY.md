@@ -21,6 +21,21 @@ and Sort boxes with their fields, and the cell again on Esc; the sheet tabs. Fix
   others, so going to them resized and redrew the sheet. Every tab has one height now, as Excel's.
 - The API's `select()` while a cell was edited put the entry into the newly selected cell.
 
+NVDA run of 2026-12-31, on tables.xlsx, notes.xlsx, charts.xlsx, drawings.xlsx and basic.xlsx. Heard as expected: a
+cell's note and comment thread with its value, and the boxes that edit them; Resize Table and Create Table; Data
+Validation, Text to Columns, Remove Duplicates, Advanced Filter, Subtotal, PivotTable, Insert Hyperlink, Create
+Sparklines, Insert Function, Name Manager, New Name, Evaluate Formula, Error Checking, the Watch Window, Protect Sheet,
+Protect Workbook, Zoom and Save As, each with its title, fields, values and states, and the cell again on Esc; a chart's
+menu and Select Data. Fixed by this run:
+- a table's filter couldn't be opened from the keyboard: Alt+Down on its heading moved down a cell (it opened the
+  sheet's AutoFilter only). It opens the table's now;
+- a heading with a filter didn't say so: "Filter button", or "Filtered, filter button";
+- a chart picked said only "Chart 1": its kind, title and alt text now, and a picture's or shape's kind and alt text;
+- an object moved with the arrow keys said nothing: "Chart 2 moved to P2", or "At the edge of the sheet".
+
+Open: when the active cell is in a hidden row or column (Error Checking can go to one), no cell is drawn for NVDA to
+read, and it reads the whole sheet.
+
 Open: NVDA reads a cell's row and column by the grid's own count, which takes in the headings, so A1 is "row 2, A,
 column 2" before the editor's own message says "A1". `aria-rowindextext` and `aria-colindextext` made it "A 1" when
 tried, but they are ARIA 1.3's and axe-core (4.14.1, the newest) reports each as an invalid attribute, 665 on one
@@ -47,7 +62,7 @@ Evidence that runs on every `npm run test:e2e`:
 | Criterion | Level | Remark | Evidence | What would close the gap |
 |---|---|---|---|---|
 | 1.1.1 Non-text content | Supports | Ribbon icons are hidden from screen readers and every button has a text name. A chart is given to screen readers as a figure with its title and kind, and its data as a table. | `src/editor/ribbonkit.js`, `src/editor/chartview.js`, `test/a11y-more.mjs` | |
-| 1.3.1 Info and relationships | Partially Supports | The grid is an ARIA grid with row and column counts, each cell read under its column's heading, merged cells too (NVDA run); ribbon tabs, sheet tabs and menus carry their roles. | `test/a11y.mjs`, `test/a11y-more.mjs`, NVDA run | Rows and columns read by the sheet's own numbers; a JAWS pass; tables, notes and charts heard. |
+| 1.3.1 Info and relationships | Partially Supports | The grid is an ARIA grid with row and column counts, each cell read under its column's heading, merged cells too (NVDA run); ribbon tabs, sheet tabs and menus carry their roles. | `test/a11y.mjs`, `test/a11y-more.mjs`, NVDA run | Rows and columns read by the sheet's own numbers; a JAWS pass. |
 | 1.4.3 Contrast (minimum) | Supports | Interface text passes in light and dark. Cell text keeps the workbook's colours. | `test/a11y.mjs` (axe color-contrast, both schemes) | |
 | 1.4.4 Resize text / 1.4.10 Reflow | Supports | At 700 and 320 CSS px (200% and 400% zoom) the ribbon stays one row, groups that don't fit are behind its More button, and nothing but the grid (a two-dimensional layout, exempt) scrolls sideways. | `test/a11y.mjs`, `test/a11y-more.mjs` | |
 | 1.4.11 Non-text contrast | Supports | Ribbon icons and the borders of the ribbon's lists, the Name Box and the formula bar measure at least 3:1, light and dark (the borders were 1.5:1 and were darkened); focus outlines are solid. | `test/a11y-more.mjs`, `src/editor/editor.css` (`--oxe-field-line`) | |
@@ -60,11 +75,11 @@ Evidence that runs on every `npm run test:e2e`:
 | 2.5.3 Label in name | Supports | Every ribbon button's name contains the words it shows. | `test/a11y.mjs`, `test/a11y-more.mjs` | |
 | 2.5.8 Target size (WCAG 2.2) | Supports | Every control outside the grid is at least 24 px (split buttons' arrows and the Name Box's arrow were widened from 16 and 18 px). The grid's cells are the sheet's own sizes. | `test/a11y-more.mjs`, `src/editor/editor.css` | |
 | 3.1.1 Language of page | Not Applicable | The host page sets its language; a workbook has no document language to take. | | |
-| 4.1.2 Name, role, value | Partially Supports | Tabs have `aria-selected`, menu buttons `aria-expanded`, toggles (Bold, Wrap Text...) `aria-pressed`; no control without a name. Tabs, menu buttons, toggles, lists and fields heard with their state in NVDA. | `src/editor/ribbonkit.js`, `test/a11y.mjs`, `test/a11y-more.mjs`, NVDA run | The other dialogs heard. |
-| 4.1.3 Status messages | Partially Supports | Find's result count is a status; picking, moving and deleting objects, commands not available and similar messages are announced through the page's live region (a fresh alert each time, so NVDA reads it while it reads the selection). Heard in NVDA: the cell moved to, bold and italic on and off, cleared, copied, pasted, undone, no objects. | `src/editor/live.js`, `src/editor/findbar.js`, `test/a11y-more.mjs`, NVDA run | Find's count, and charts picked and moved, heard. |
+| 4.1.2 Name, role, value | Partially Supports | Tabs have `aria-selected`, menu buttons `aria-expanded`, toggles (Bold, Wrap Text...) `aria-pressed`; no control without a name. Tabs, menu buttons, toggles, lists and fields heard with their state in NVDA. | `src/editor/ribbonkit.js`, `test/a11y.mjs`, `test/a11y-more.mjs`, NVDA runs | A cell in a hidden row or column read; a JAWS pass. |
+| 4.1.3 Status messages | Partially Supports | Find's result count is a status; picking, moving and deleting objects, commands not available and similar messages are announced through the page's live region (a fresh alert each time, so NVDA reads it while it reads the selection). Heard in NVDA: the cell moved to, bold and italic on and off, cleared, copied, pasted, undone, no objects. | `src/editor/live.js`, `src/editor/findbar.js`, `test/a11y-more.mjs`, NVDA runs | Find's count heard. |
 
 ## Not done yet
-- NVDA over tables, notes, charts and the other dialogs; JAWS with Chrome, Narrator with Edge; magnifier, Windows High
-  Contrast, voice control.
+- NVDA over the boxes not named above (Conditional Formatting, Page Setup, Edit Chart and Format Chart among them);
+  JAWS with Chrome, Narrator with Edge; magnifier, Windows High Contrast, voice control.
 - Check Accessibility for a workbook's own content.
 - A full VPAT 2.5 Rev 508 document built from these rows.

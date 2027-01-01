@@ -243,7 +243,7 @@ function labelRotation(ax) {
 /** A two-cell anchor's corner: { r, c, dx, dy } (dx and dy in pixels into the cell). */
 const corner = (el) => ({ c: Number(kid(el, 'col', XDR)?.textContent || 0), r: Number(kid(el, 'row', XDR)?.textContent || 0), dx: emuToPx(kid(el, 'colOff', XDR)?.textContent || 0), dy: emuToPx(kid(el, 'rowOff', XDR)?.textContent || 0) });
 
-/** Sheet i's charts: [{ from, to (corners), name, ...readChart }], in the drawing's order. */
+/** Sheet i's charts: [{ from, to (corners), name, descr (its alt text), ...readChart }], in the drawing's order. */
 export function readCharts(wb, i) {
   const path = wb.sheets[i]?.path;
   if (!path) return [];
@@ -259,8 +259,9 @@ export function readCharts(wb, i) {
       const target = id && drawingRels.find((r) => r.id === id)?.target;
       const chartDoc = target && wb.pkg.xml(target);
       if (!chartDoc) continue;
-      const name = attr(kid(kid(frame, 'nvGraphicFramePr', XDR), 'cNvPr', XDR), 'name', null) || 'Chart';
-      out.push({ from: corner(kid(anchor, 'from', XDR)), to: corner(kid(anchor, 'to', XDR)), name, ...readChart(wb, chartDoc, i) });
+      const nv = kid(kid(frame, 'nvGraphicFramePr', XDR), 'cNvPr', XDR);
+      const name = attr(nv, 'name', null) || 'Chart';
+      out.push({ from: corner(kid(anchor, 'from', XDR)), to: corner(kid(anchor, 'to', XDR)), name, descr: attr(nv, 'descr', null) || '', ...readChart(wb, chartDoc, i) });
     }
   }
   return out;

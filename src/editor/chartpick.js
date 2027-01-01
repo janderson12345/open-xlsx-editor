@@ -10,6 +10,9 @@
 import { announce } from './live.js';
 import { EMU_PER_PX } from '../ooxml/units.js';
 import { anchorRect } from '../ooxml/drawobjects.js';
+import { refName } from '../ooxml/refs.js';
+import { chartKindName } from './chartview.js';
+import { objectKindName } from './drawview.js';
 
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const BOXES = '.oxe-chart, .oxe-obj';
@@ -39,10 +42,17 @@ export function chartPicker({ grid, charts, objects = () => [], act, menu, objec
       }
     }
   };
+  /** One object as a screen reader hears it: its name, kind, a chart's title and the alt text the file gives it. */
+  const named = (it) => {
+    if (!it) return 'Object';
+    const of = it.c || it.o;
+    const kind = it.c ? chartKindName(it.c) : objectKindName(it.o);
+    return [`${it.name}, ${kind.toLowerCase()}${it.c?.title ? `: ${it.c.title}` : ''}`, of.descr].filter(Boolean).join('. ');
+  };
   const say = () => {
     if (!picked.length) return;
     if (picked.length > 1) { announce(`${picked.length} objects selected. Delete deletes them, the arrow keys move them, Esc goes back to the cells.`); return; }
-    announce(`${itemOf(picked[0])?.name || 'Object'} selected. Delete deletes it, the arrow keys move it, Shift+F10 opens its menu, Esc goes back to the cells.`);
+    announce(`${named(itemOf(picked[0])).replace(/[.]$/, '')}. Selected. Delete deletes it, the arrow keys move it, Shift+F10 opens its menu, Esc goes back to the cells.`);
   };
   const setPicked = (ords, tell = true) => { picked = [...new Set(ords)]; paint(); if (tell) say(); };
   /** Chart k (its chart index) picked, or nothing (null). */
@@ -182,8 +192,10 @@ export function chartPicker({ grid, charts, objects = () => [], act, menu, objec
         const dy = step[1] ? (step[1] > 0 ? rows.size(rr) : -rows.size(Math.max(0, rr - 1))) : 0;
         return { it, rect: { ...r, x: r.x + dx, y: r.y + dy } };
       });
-      if (moves.some((m) => m.rect.x < 0 || m.rect.y < 0)) return true;
+      if (moves.some((m) => m.rect.x < 0 || m.rect.y < 0)) { announce('At the edge of the sheet'); return true; }
       place(moves);
+      const at = corner(moves[0].rect.x, moves[0].rect.y);
+      announce(moves.length > 1 ? `${moves.length} objects moved` : `${moves[0].it.name} moved to ${refName(at.row, at.col)}`);
       return true;
     }
     if (first.chart != null && picked.length === 1) {

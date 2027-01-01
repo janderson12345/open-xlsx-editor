@@ -481,11 +481,14 @@ Continue?`, ['Yes', 'No', 'Cancel']); return b === 'Yes' ? 'force' : b === 'No' 
   };
   /** Alt+Down on a heading cell of the filter: its list, as in Excel (false elsewhere, for the key to move on). */
   const filterMenu = () => {
-    const f = state.workbook.sheet(state.sheetIndex).autoFilter;
     const s = editing().selection;
-    if (!f || s.ar !== f.r0 || s.ac < f.c0 || s.ac > f.c1) return false;
-    const btn = state.grid.el.querySelector(`.oxe-filters .oxe-filter-btn[data-col="${s.ac}"]`);
-    openFilter(s.ac, (btn || state.grid.el).getBoundingClientRect());
+    const heads = (f) => f && s.ar === f.r0 && s.ac >= f.c0 && s.ac <= f.c1;
+    // (The sheet's AutoFilter, or a table's own, unless that column's button is hidden.)
+    const own = heads(state.workbook.sheet(state.sheetIndex).autoFilter);
+    const table = own ? null : readTables(state.workbook).find((t) => t.si === state.sheetIndex && t.headers && heads(t.filter) && !t.filter.hidden.has(s.ac - t.filter.c0))?.name;
+    if (!own && !table) return false;
+    const btn = [...state.grid.el.querySelectorAll(`.oxe-filters .oxe-filter-btn[data-col="${s.ac}"]`)].find((b) => (b.dataset.table || null) === (table || null));
+    openFilter(s.ac, (btn || state.grid.el).getBoundingClientRect(), table);
     return true;
   };
   /** The menu of a cell (right-click): Excel's, as far as the editor goes. */
