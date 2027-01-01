@@ -50,10 +50,12 @@ await page.keyboard.press('Enter');
 await clickCell(6, 0);
 const typed = await page.evaluate(() => {
   const sh = window.oxe.workbook.sheet(window.oxe.sheetIndex);
-  return { a5: sh.cells.get(4).get(0).v, a6: sh.cells.get(5).get(0).v, f: sh.cells.get(6).get(0).f, bar: document.querySelector('.oxe-bar [aria-label="Formula bar"]')?.value };
+  // (A day and month typed alone are this year's, as in Excel.)
+  const may1 = (Date.UTC(new Date().getFullYear(), 4, 1) - Date.UTC(1899, 11, 30)) / 864e5;
+  return { may1, a5: sh.cells.get(4).get(0).v, a6: sh.cells.get(5).get(0).v, f: sh.cells.get(6).get(0).f, bar: document.querySelector('.oxe-bar [aria-label="Formula bar"]')?.value };
 });
-check(typed.a5 === 2.5 && typed.a6 === 46143 && typed.f === 'ROUND(2.25,1)' && typed.bar === '=ROUND(2,25;1)' && await shown(6, 0) === '2,3',
-  'typed: 2,5 is 2.5; 1.5 the 1st of May; =ROUND(2,25;1) stored ROUND(2.25,1), shown so in the formula bar, its value 2,3', JSON.stringify(typed));
+check(typed.a5 === 2.5 && typed.a6 === typed.may1 && typed.f === 'ROUND(2.25,1)' && typed.bar === '=ROUND(2,25;1)' && await shown(6, 0) === '2,3',
+  'typed: 2,5 is 2.5; 1.5 the 1st of May this year; =ROUND(2,25;1) stored ROUND(2.25,1), shown so in the formula bar, its value 2,3', JSON.stringify(typed));
 
 // Back to en-US: the same cells drawn the American way.
 await page.evaluate(() => window.oxe.setLocale('en-US'));
